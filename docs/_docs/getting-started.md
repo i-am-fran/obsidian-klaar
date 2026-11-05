@@ -9,7 +9,7 @@ headings:
     label: First steps
 ---
 
-Klaar is a small task manager for Obsidian. Tasks stay plain Markdown checkboxes in any of your notes. Link one to a day, week, month, quarter or year, and it shows up in that period's journal note. Nothing is stored anywhere else.
+Klaar is a task manager for Obsidian. Tasks stay plain Markdown checkboxes in any of your notes. Link one to a day, week, month, quarter or year, and it shows up in that period's journal note. Nothing is stored anywhere else.
 
 There are four ways to use it, and each builds on the one before:
 
