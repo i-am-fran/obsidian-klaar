@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+/// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
-
-const css = readFileSync(new URL('../../styles.css', import.meta.url), 'utf8');
+// Vite's `?raw` hands over the file as a string (the lint rules forbid Node's fs).
+import css from '../../styles.css?raw';
 
 const MARKERS = ['/', '-', '>', '<', '?', 'I'];
 
