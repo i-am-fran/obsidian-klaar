@@ -1465,28 +1465,41 @@ body {
 }
 
 /* Checkbox icons (Settings → Checkbox icons, off by default): an icon per Klaar marker on any theme.
+   Reading mode marks the list item, the editor and Klaar's rows the checkbox, so each rule covers both.
    Only the tick's mask changes; size, position and colour stay the theme's. [x] keeps the theme's tick. */
 /* [/] in progress */
+body.klaar-checkboxes li[data-task="/"] > input.task-list-item-checkbox:checked::after,
+body.klaar-checkboxes li[data-task="/"] > p > input.task-list-item-checkbox:checked::after,
 body.klaar-checkboxes input.task-list-item-checkbox[data-task="/"]:checked::after {
 	-webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='1'/><circle cx='19' cy='12' r='1'/><circle cx='5' cy='12' r='1'/></svg>");
 }
 /* [-] cancelled */
+body.klaar-checkboxes li[data-task="-"] > input.task-list-item-checkbox:checked::after,
+body.klaar-checkboxes li[data-task="-"] > p > input.task-list-item-checkbox:checked::after,
 body.klaar-checkboxes input.task-list-item-checkbox[data-task="-"]:checked::after {
 	-webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M18 6 6 18'/><path d='m6 6 12 12'/></svg>");
 }
 /* [>] next */
+body.klaar-checkboxes li[data-task=">"] > input.task-list-item-checkbox:checked::after,
+body.klaar-checkboxes li[data-task=">"] > p > input.task-list-item-checkbox:checked::after,
 body.klaar-checkboxes input.task-list-item-checkbox[data-task=">"]:checked::after {
 	-webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12h14'/><path d='m12 5 7 7-7 7'/></svg>");
 }
 /* [<] someday */
+body.klaar-checkboxes li[data-task="<"] > input.task-list-item-checkbox:checked::after,
+body.klaar-checkboxes li[data-task="<"] > p > input.task-list-item-checkbox:checked::after,
 body.klaar-checkboxes input.task-list-item-checkbox[data-task="<"]:checked::after {
 	-webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='m12 19-7-7 7-7'/><path d='M19 12H5'/></svg>");
 }
 /* [?] question (viewBox cropped: the glyph only fills the middle of Lucide's 24px box) */
+body.klaar-checkboxes li[data-task="?"] > input.task-list-item-checkbox:checked::after,
+body.klaar-checkboxes li[data-task="?"] > p > input.task-list-item-checkbox:checked::after,
 body.klaar-checkboxes input.task-list-item-checkbox[data-task="?"]:checked::after {
 	-webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='5 5 14 14' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/><path d='M12 17h.01'/></svg>");
 }
 /* [I] idea */
+body.klaar-checkboxes li[data-task="I"] > input.task-list-item-checkbox:checked::after,
+body.klaar-checkboxes li[data-task="I"] > p > input.task-list-item-checkbox:checked::after,
 body.klaar-checkboxes input.task-list-item-checkbox[data-task="I"]:checked::after {
 	-webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5'/><path d='M9 18h6'/><path d='M10 22h4'/></svg>");
 }

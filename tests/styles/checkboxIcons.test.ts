@@ -26,12 +26,21 @@ describe('checkbox icons', () => {
 		expect(css).toMatch(re);
 	});
 
+	// Reading mode puts `data-task` on the list item, not the checkbox (inside a <p> in a loose list).
+	it.each(MARKERS)('covers reading mode for [%s]', (m) => {
+		const li = `body.klaar-checkboxes li[data-task="${m}"]`;
+		const rules = selectorsMentioning(css, `li[data-task="${m}"]`).map((s) => s.trim());
+		expect(rules).toContain(`${li} > input.task-list-item-checkbox:checked::after`);
+		expect(rules).toContain(`${li} > p > input.task-list-item-checkbox:checked::after`);
+	});
+
 	it('has no rule for [x] or [X]', () => {
 		expect(css).not.toMatch(/klaar-checkboxes[^{]*data-task="[xX]"/);
 	});
 
 	it('scopes every data-task checkbox rule to body.klaar-checkboxes', () => {
-		for (const selector of selectorsMentioning(css, 'task-list-item-checkbox[data-task')) {
+		const selectors = [...selectorsMentioning(css, 'task-list-item-checkbox[data-task'), ...selectorsMentioning(css, 'li[data-task')];
+		for (const selector of selectors) {
 			expect(selector.trim().startsWith('body.klaar-checkboxes')).toBe(true);
 		}
 	});
