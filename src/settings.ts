@@ -24,6 +24,8 @@ export interface KlaarSettings {
 	questionMarker: boolean;
 	/** Experimental: `[I]` is an idea, parked like someday; off, Klaar ignores `[I]` lines. */
 	ideaMarker: boolean;
+	/** Draw Klaar's own icons for its markers, for themes that don't (styles.css, `body.klaar-checkboxes`). */
+	checkboxIcons: boolean;
 	/** Tags with a colour and a meaning (priority, in progress or just a label). */
 	tags: TagRule[];
 	/** How schedule chips read: `Fri 23 Oct` or the raw key. */
@@ -50,6 +52,7 @@ export const DEFAULT_SETTINGS: KlaarSettings = {
 	somedayMarker: true,
 	questionMarker: false,
 	ideaMarker: false,
+	checkboxIcons: false,
 	tags: DEFAULT_TAG_RULES.map((r) => ({ ...r })),
 	dateLabels: 'friendly',
 	doneStamp: 'muted',
@@ -157,6 +160,11 @@ export class KlaarSettingTab extends PluginSettingTab {
 						name: 'Ideas with [I]',
 						desc: 'Ideas for later (capital I), kept out of scheduled sections and the calendar, with their own status and board column.',
 						control: { type: 'toggle', key: 'ideaMarker' },
+					},
+					{
+						name: 'Checkbox icons',
+						desc: 'An icon for each marker on any theme. Leave off if your theme draws its own (Minimal, Things…).',
+						control: { type: 'toggle', key: 'checkboxIcons' },
 					},
 				],
 			},
@@ -283,6 +291,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 			await this.plugin.saveDisplaySettings();
 		} else {
 			await this.plugin.saveSettings();
+			if (key === 'checkboxIcons') this.plugin.applyCheckboxIcons();
 			if (key === 'periodFolder' || key.startsWith(PERIOD_KEY)) this.plugin.rebuildIndex();
 			// The Templates group lists only the period types in use.
 			if (key.startsWith(PERIOD_KEY)) this.update();

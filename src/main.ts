@@ -48,6 +48,7 @@ export default class KlaarPlugin extends Plugin {
 
 	async onload() {
 		await this.loadSettings();
+		this.applyCheckboxIcons();
 		this.addSettingTab(new KlaarSettingTab(this.app, this));
 
 		this.registerEditorSuggest(new DateSuggest(this.app, () => this.settings));
@@ -269,6 +270,12 @@ export default class KlaarPlugin extends Plugin {
 	onunload() {
 		this.rebuildIndex.cancel();
 		this.scheduled.removeAll();
+		document.body.removeClass('klaar-checkboxes');
+	}
+
+	/** Turns Klaar's checkbox icons (styles.css) on or off to match the setting. */
+	applyCheckboxIcons() {
+		document.body.toggleClass('klaar-checkboxes', this.settings.checkboxIcons);
 	}
 
 	private async openCalendarFirstTime() {

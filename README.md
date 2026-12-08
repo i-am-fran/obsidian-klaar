@@ -91,7 +91,7 @@ Under Settings → Klaar you choose the **Journal notes folder** (`Daily` by def
 
 ## Themes
 
-Klaar works with the default Obsidian theme and with Minimal, in light and dark mode. I'll test and add support for more themes over time. If something looks off in yours, please [let me know](https://github.com/i-am-fran/obsidian-klaar/issues). With the Style Settings plugin you can also tune the tag pills and the date chip colours.
+Klaar works with the default Obsidian theme and with Minimal, in light and dark mode. Most themes draw the same tick for every marker; turn on Settings → Experimental → Checkbox icons and `[/]`, `[-]`, `[>]`, `[<]`, `[?]` and `[I]` each get their own icon. Leave it off if your theme already draws its own, like Minimal. I'll test and add support for more themes over time. If something looks off in yours, please [let me know](https://github.com/i-am-fran/obsidian-klaar/issues). With the Style Settings plugin you can also tune the tag pills and the date chip colours.
 
 ## Support
 
