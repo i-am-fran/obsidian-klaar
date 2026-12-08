@@ -2,7 +2,7 @@
 
 ## 2026.12.1
 
-- **Checkbox icons on any theme.** Themes like Minimal draw an icon for each task marker; most others show the same tick for all of them. Turn on Settings → Checkbox icons and `[/]`, `[-]`, `[>]`, `[<]`, `[?]` and `[I]` get their own icon in your notes and in Klaar's tables, boards and task sections. It's off by default, so a theme that draws its own keeps it.
+- **Checkbox icons on any theme.** Themes like Minimal draw an icon for each task marker; most others show the same tick for all of them. Turn on Settings → Experimental → Checkbox icons and `[/]`, `[-]`, `[>]`, `[<]`, `[?]` and `[I]` get their own icon in your notes and in Klaar's tables, boards and task sections. It's off by default, so a theme that draws its own keeps it.
 
 ## 2026.11.5
 

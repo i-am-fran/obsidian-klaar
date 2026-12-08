@@ -116,11 +116,6 @@ export class KlaarSettingTab extends PluginSettingTab {
 						control: { type: 'toggle', key: 'somedayMarker' },
 					},
 					{
-						name: 'Checkbox icons',
-						desc: 'An icon for each marker on any theme. Leave off if your theme draws its own (Minimal, Things…).',
-						control: { type: 'toggle', key: 'checkboxIcons' },
-					},
-					{
 						name: 'New and moved tasks go at',
 						desc: 'In the note a task is moved or added to. The top is below any frontmatter.',
 						control: { type: 'dropdown', key: 'moveTo', options: { end: 'The end of the note', start: 'The top of the note' } },
@@ -165,6 +160,11 @@ export class KlaarSettingTab extends PluginSettingTab {
 						name: 'Ideas with [I]',
 						desc: 'Ideas for later (capital I), kept out of scheduled sections and the calendar, with their own status and board column.',
 						control: { type: 'toggle', key: 'ideaMarker' },
+					},
+					{
+						name: 'Checkbox icons',
+						desc: 'An icon for each marker on any theme. Leave off if your theme draws its own (Minimal, Things…).',
+						control: { type: 'toggle', key: 'checkboxIcons' },
 					},
 				],
 			},
