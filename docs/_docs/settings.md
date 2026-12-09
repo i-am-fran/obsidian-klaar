@@ -1,19 +1,21 @@
 ---
 title: Settings
 slug: settings
-order: 6
+order: 5
 headings:
   - id: klaar-settings
-    label: Klaar settings
+    label: Change Klaar's settings
   - id: style-settings
-    label: Style Settings
+    label: Tune the look with Style Settings
   - id: themes
-    label: Themes
+    label: Use Klaar with your theme
 ---
 
-### Klaar settings {#klaar-settings}
+Klaar works without any setup, but you can change where your notes live, which markers and periods you use, and how dates look.
 
-Under Settings → Klaar:
+### Change Klaar's settings {#klaar-settings}
+
+All of Klaar's settings are in **Settings** → **Klaar**:
 
 | Setting | Default |
 | --- | --- |
@@ -23,17 +25,20 @@ Under Settings → Klaar:
 | Mark next with [>] | on |
 | Mark someday with [<] | on |
 | New and moved tasks go at | The end of the note |
-| Schedule labels | Friendly (Fri 23 Oct) |
-| Done date | Small and muted |
+| Dates: Schedule labels | Friendly (Fri 23 Oct) |
+| Dates: Done date | Small and muted |
 | Tags | `#p1`, `#p2`, `#p3`, `#bugs` |
 | Period types | Daily, Weekly, Monthly, Yearly on; Quarterly off |
-| Period types: note templates | none: new notes start empty |
+| Period types: note templates | none, so new notes start empty |
 | Experimental: Questions with [?] | off |
 | Experimental: Ideas with [I] | off |
+| Experimental: Checkbox icons | off |
+
+**New and moved tasks go at** applies to every way a task lands in a note: **Move task to note…**, **Send task to…**, Review overdue and the **New task** button in the Klaar Table and Board. The top of the note is just below any frontmatter.
 
 <!-- Screenshot: Settings → Klaar, showing the Tags list with colours and roles. Save as docs/assets/settings.png -->
 
-### Style Settings {#style-settings}
+### Tune the look with Style Settings {#style-settings}
 
 With the [Style Settings](https://github.com/mgmeyers/obsidian-style-settings) plugin installed, a Klaar section lets you change:
 
@@ -42,6 +47,10 @@ With the [Style Settings](https://github.com/mgmeyers/obsidian-style-settings) p
 - **Pill corner radius** and **Tag font weight**.
 - **Overdue date** and **Current date**: the date chip colours, for light and dark themes.
 
-### Themes {#themes}
+### Use Klaar with your theme {#themes}
 
-Klaar works with the default Obsidian theme and with Minimal, in light and dark mode. More themes will be tested over time. If something looks off in yours, please [open an issue](https://github.com/i-am-fran/obsidian-klaar/issues). With reduced motion turned on, nothing slides or fades.
+Klaar works with the default Obsidian theme and with Minimal, in light and dark mode. More themes will be tested over time. With reduced motion turned on, nothing slides or fades.
+
+Most themes draw the same tick for every marker. To give each marker its own icon, turn on **Settings** → **Klaar** → **Experimental** → **Checkbox icons**: `[/]`, `[-]`, `[>]`, `[<]`, `[?]` and `[I]` then get their own icon in your notes and in Klaar's views, and `[x]` keeps your theme's tick. Leave it off if your theme already draws its own, like Minimal.
+
+If something looks off in your theme, please [open an issue](https://github.com/i-am-fran/obsidian-klaar/issues).

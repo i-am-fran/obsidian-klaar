@@ -1,10 +1,10 @@
 ---
 title: All features
 slug: all-features
-order: 7
+order: 6
 headings:
   - id: features-anywhere
-    label: Tasks anywhere
+    label: Tasks
   - id: features-journal-notes
     label: Journal notes
   - id: features-calendar
@@ -12,12 +12,12 @@ headings:
   - id: features-bases
     label: Bases views
   - id: features-catching-up
-    label: Catching up
+    label: Sending and reviewing
   - id: features-everywhere
     label: Everywhere
 ---
 
-### Tasks anywhere {#features-anywhere}
+### Tasks {#features-anywhere}
 
 - `>` date picker on any task line
 - Today, Tomorrow and the next seven days by name
@@ -34,13 +34,15 @@ headings:
 - Someday tasks leave the scheduled lists and the calendar
 - Done date stamp `(@done [[2026-10-23]])`, shown muted, as a chip or hidden
 - **Toggle in progress**, **Toggle next**, **Toggle someday**, **Toggle question**, **Toggle idea** (while those are on), **Toggle cancelled** and **Cycle priority** commands; **Cancel task** in the right-click menu
-- **Move done tasks to the bottom** gathers a note's done tasks under `## Done`, from the command palette or the right-click menu
+- **Move done tasks to the bottom** gathers a note's done tasks under `## Done`, from the command palette, the right-click menu or the note's ⋯ menu
 - **Sort tasks** orders each task list in a note by status, then priority, then date
+- Both ask first, and one undo puts everything back
 - Commands work on every task in a selection
 - Coloured tag pills in the editor, reading mode and Klaar's views
 - Tag roles: label, high, medium or low priority, in progress
 - Links, bold, italic, highlights and code render in task text
-- Subtasks are recognised
+- Subtasks are recognised and move with their task
+- Checkbox icons for every marker on any theme (experimental)
 
 ### Journal notes {#features-journal-notes}
 
@@ -85,6 +87,7 @@ headings:
 - **New task** button that adds to today's note
 - **Today** button that opens today's note, with a menu for this week, month, quarter or year
 - Icon-only buttons on mobile
+- A subtask shows its parent ("↳ parent"); a parent shows its subtasks done, like "1/2"
 - Klaar Board by status, priority or date
 - Tag columns per board, like Waiting or Blocked
 - Rows on the board by date, note, priority or tag
@@ -94,18 +97,20 @@ headings:
 - Drag a card to change only its line
 - Drag rows and cards onto the calendar
 
-### Catching up {#features-catching-up}
+### Sending and reviewing {#features-catching-up}
 
 - ⋯ menu on every task: Today, Tomorrow, This week, Next week, This month, Next month, Pick a date…, Move to note…, Someday, Cancel task
 - Tasks in journal notes move into the target note (created if missing); tasks in other notes get a link instead
 - **Send task to…** for the task under the cursor or a whole selection
-- **Review overdue tasks**: one task at a time, one key each, Backspace to undo
+- **Review overdue tasks**: one task at a time, one key each, Space to complete, Backspace to undo
+- A bottom sheet with large buttons on a phone
 - **Move open tasks to…** carries a journal note's unfinished tasks forward
 - Drag a task onto a calendar day to reschedule it; hold Alt (Option) to move it into that day's note
 
 ### Everywhere {#features-everywhere}
 
 - Works on desktop and mobile
+- An icon for every command, ready for the mobile toolbar
 - Light and dark themes
 - Respects reduced motion
 - Style Settings: pill tint, text strength, corner radius, weight, date chip colours
