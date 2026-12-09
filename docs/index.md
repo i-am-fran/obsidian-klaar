@@ -65,7 +65,7 @@ Learn more: [Review overdue tasks]({{ '/docs.html#review-overdue' | relative_url
 
 **Part of Obsidian.** Plain checkboxes, ordinary tags like `#p1`, a calendar in the sidebar, and tables and boards in Bases instead of a query language.
 
-**Minimal on purpose.** Klaar doesn't write anything into your journal notes, and your tasks stay plain Markdown. If you stop using Klaar tomorrow, nothing breaks. It only reads the Markdown files in your vault, on your device, and does not connect to the internet. There are no recurring tasks, times or stats either; the [frequent questions]({{ '/docs.html#faq' | relative_url }}) explain why.
+**Minimal on purpose.** Klaar never adds content of its own to your notes: it only changes the task lines you act on, and your tasks stay plain Markdown. If you stop using Klaar tomorrow, nothing breaks. It only reads the Markdown files in your vault, on your device, and does not connect to the internet. There are no recurring tasks, times or stats either; the [frequent questions]({{ '/docs.html#faq' | relative_url }}) explain why.
 
 [Every feature, including the little ones]({{ '/docs.html#all-features' | relative_url }}).
 

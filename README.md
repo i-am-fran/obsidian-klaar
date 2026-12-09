@@ -24,7 +24,7 @@ Klaar grows with you. There are four ways to use it, and each builds on the one 
 
 ### 1. Tasks anywhere
 
-Write a task wherever it comes up: a meeting note, a project note, today's note. Type `>` at the end of the line and choose Today, Tomorrow, a weekday, a week, a month, a quarter or a year. Klaar adds a link to that period's note:
+Write a task wherever it comes up: a meeting note, a project note, today's note. Type `>` at the end of the line and choose Today, Tomorrow, a weekday, a week, a month or a year (or a quarter, once you turn quarterly notes on). Klaar adds a link to that period's note:
 
 ```markdown
 - [ ] Send the quarterly report #p1 >[[2026-W43]]

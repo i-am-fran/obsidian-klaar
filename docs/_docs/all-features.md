@@ -21,7 +21,7 @@ headings:
 
 - `>` date picker on any task line
 - Today, Tomorrow and the next seven days by name
-- This week, Next week, This month, Next month, This quarter, This year
+- This week, Next week, This month, Next month, This quarter (when quarterly notes are on), This year
 - Type a full key, like `2026-W45`, to pick that exact period
 - **Schedule task…** from the command palette, the right-click menu or the note's ⋯ menu
 - **Move task to note…** moves a task and its subtasks to the end or top of another note

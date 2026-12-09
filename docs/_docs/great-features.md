@@ -38,12 +38,12 @@ Klaar adds two views to Obsidian Bases: Klaar Table and Klaar Board. They show t
 To add a Klaar view:
 
 1. Open a base, or create one.
-2. Click the view menu, and then **Add view**.
+2. Click the view name at the top left, and then **Add view**.
 3. Choose **Klaar Table** or **Klaar Board**.
 
 Everything Klaar adds is under **Configure view**, and each view remembers its own choices.
 
-Both views have a bar at the top. The search box filters by task text, tags and note names, and the count next to it reads "12 of 40" while search or filters hide some tasks. **New task** adds `- [ ] your text` to today's note, creating the note if needed. **Today** opens today's note, and the arrow next to it opens this week's, month's, quarter's or year's note. To hide the bar, turn off **Show search**. On a phone the buttons show only their icons.
+Both views have a bar at the top. The search box filters by task text, tags and note names, and the count next to it reads "12 of 40" while search or filters hide some tasks. **New task** adds `- [ ] your text` to today's note, creating the note if needed. **Today** opens today's note, and the arrow next to it opens this week's, month's, quarter's or year's note. Cmd-click (Ctrl-click on Windows and Linux) opens it in a new tab. To hide the bar, turn off **Show search**. On a phone the buttons show only their icons.
 
 ### See your tasks in a table {#table}
 

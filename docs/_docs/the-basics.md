@@ -51,7 +51,7 @@ To schedule a task:
 2. Keep typing to filter the list, like `>fri` or `>next`.
 3. Choose a day or a period.
 
-Klaar replaces the `>` with a link, like `>[[2026-10-23]]` or `>[[2026-W43]]`. The list offers Today, Tomorrow and the next seven days by name, This week, Next week, This month, Next month, This quarter and This year. Type a full key, like `2026-W45`, to pick that exact period:
+Klaar replaces the `>` with a link, like `>[[2026-10-23]]` or `>[[2026-W43]]`. The list offers Today, Tomorrow and the next seven days by name, This week, Next week, This month, Next month, This quarter (when quarterly notes are on) and This year. Type a full key, like `2026-W45`, to pick that exact period:
 
 | Key | Period |
 | --- | --- |
@@ -142,7 +142,7 @@ Within each section, tasks are grouped by note, and then by heading. The count n
 
 Fold any section or group. Klaar remembers which sections you keep open for each kind of note, so all your day notes look the same.
 
-Klaar never writes into a journal note on its own. It only changes a task line you acted on: ticking it, scheduling it, or changing its marker or priority.
+Klaar never adds content of its own to a note. It only changes a task line you acted on: ticking it, scheduling it, moving it, or changing its marker or priority.
 
 ### Work from a journal note {#working-in-a-note}
 
@@ -162,7 +162,7 @@ Cmd-click (Ctrl-click on Windows and Linux) opens a note in a new tab.
 The calendar is how you move between journal notes. It's a month view in the sidebar, with ISO week numbers.
 
 - Click a day or a week number to open its note.
-- Click the month, quarter or year name at the top to open that note.
+- Click the month, quarter or year name at the top to open that note. The quarter shows when quarterly notes are on.
 - Click the arrows to change month, and **Today** to come back.
 - Cmd-click (Ctrl-click on Windows and Linux) to open a note in a new tab.
 
