@@ -19,11 +19,11 @@ sections:
 
 ## How it works {#how-it-works}
 
-There are four ways to use Klaar, and each builds on the one before. Start with the first and add the others when you want them.
+Klaar grows with you. There are four ways to use it, and each builds on the one before, so start with the first and add the others when you want them.
 
 ### 1. Tasks anywhere
 
-Write a task in any note: a meeting note, a project note, today's note. Type `>` at the end of the line and pick a day, a week, a month or a year. Klaar adds a link to that period's note, which reads as a small date chip:
+Write a task wherever it comes up: a meeting note, a project note, today's note. Type `>` at the end of the line and choose a day, a week, a month or a year. Klaar adds a link to that period's note, which reads as a small date chip:
 
 ```markdown
 - [ ] Send the quarterly report #p1 >[[2026-W43]]
@@ -31,15 +31,15 @@ Write a task in any note: a meeting note, a project note, today's note. Type `>`
 
 ![A project note with tasks in progress, next, open, done and cancelled, each with a priority pill and a date chip: Thu 29 Oct in red, Today, Week 44, Week 45, Nov 2026]({{ '/assets/project-note.webp' | relative_url }}){: .showcase}
 
-[More about tasks anywhere]({{ '/docs.html#tasks-anywhere' | relative_url }}).
+Learn more: [The Basics]({{ '/docs.html#the-basics' | relative_url }}).
 
 ### 2. With journal notes
 
-Open your week note and the task is there, along with what you planned for the month around it and for each day inside it. Today's note shows what's due today, what's still open this week and anything overdue. Tick a task there and it's ticked in the note where you wrote it. A calendar in the sidebar takes you between notes.
+Open your week note, and the task is there, along with what you planned for the month around it and for each day inside it. Today's note shows what's due today, what's still open this week and anything overdue. Tick a task there, and it's ticked in the note where you wrote it. A calendar in the sidebar takes you between notes.
 
 ![Today's note with Klaar: three tasks scheduled for today, grouped by note and heading, closed Scheduled this week and Overdue sections above the note's own schedule, and the calendar in the sidebar]({{ '/assets/day-note.webp' | relative_url }}){: .showcase}
 
-[More about journal notes]({{ '/docs.html#journal-notes' | relative_url }}).
+Learn more: [Plan from your journal notes]({{ '/docs.html#journal-notes' | relative_url }}).
 
 ### 3. With Bases
 
@@ -47,15 +47,15 @@ Klaar Table and Klaar Board show the tasks of any base. Search, filter and group
 
 ![A Klaar Board by status, searched for ridely: To do, Next, In progress, Someday and Done columns, each card with its priority, date chip and note]({{ '/assets/board.webp' | relative_url }}){: .showcase}
 
-[More about the Bases views]({{ '/docs.html#bases-views' | relative_url }}).
+Learn more: [Add a Klaar view to a base]({{ '/docs.html#add-view' | relative_url }}).
 
 ### 4. Catching up
 
-Send any task on from its ⋯ menu: a task in a journal note moves into the new day's or week's note, a task in a project note gets a new link. Back after a break, **Review overdue tasks** goes through what's overdue one task at a time, with a single key for each.
+Plans change. Send any task on from its ⋯ menu: a task in a journal note moves into the new day's or week's note, and a task in a project note gets a new link. Back after a break? **Review overdue tasks** goes through what's overdue one task at a time, with a single key for each.
 
 ![The Review overdue window on task 5 of 11, Button component with all states, overdue since Wed 28 Oct, with keys to send it to Today, Tomorrow, This week, Next week, This month or Next month, or to complete, park, cancel or skip it]({{ '/assets/review.webp' | relative_url }}){: .showcase}
 
-[More about catching up]({{ '/docs.html#catching-up' | relative_url }}).
+Learn more: [Review overdue tasks]({{ '/docs.html#review-overdue' | relative_url }}).
 
 ***
 
@@ -65,7 +65,7 @@ Send any task on from its ⋯ menu: a task in a journal note moves into the new 
 
 **Part of Obsidian.** Plain checkboxes, ordinary tags like `#p1`, a calendar in the sidebar, and tables and boards in Bases instead of a query language.
 
-**Minimal on purpose.** Klaar doesn't write anything into your journal notes, and your tasks stay plain Markdown. If you stop using Klaar tomorrow, nothing breaks. It only reads the Markdown files in your vault, on your device, and never connects to the internet. No recurring tasks, times or stats either: the [FAQ]({{ '/docs.html#faq' | relative_url }}) says why.
+**Minimal on purpose.** Klaar doesn't write anything into your journal notes, and your tasks stay plain Markdown. If you stop using Klaar tomorrow, nothing breaks. It only reads the Markdown files in your vault, on your device, and does not connect to the internet. There are no recurring tasks, times or stats either; the [frequent questions]({{ '/docs.html#faq' | relative_url }}) explain why.
 
 [Every feature, including the little ones]({{ '/docs.html#all-features' | relative_url }}).
 
@@ -77,12 +77,12 @@ Send any task on from its ⋯ menu: a task in a journal note moves into the new 
 </div>
 
 <ul class="arrow-list">
-  <li><a class="arrow-card" href="{{ '/docs.html#tasks-anywhere' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">Tasks anywhere</span><span class="arrow-card__desc">Write tasks in any note and give them a date with &gt;.</span></span>{% include arrow-icon.html %}</a></li>
-  <li><a class="arrow-card" href="{{ '/docs.html#journal-notes' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">Journal notes</span><span class="arrow-card__desc">What each day, week, month and year note shows, and the calendar.</span></span>{% include arrow-icon.html %}</a></li>
-  <li><a class="arrow-card" href="{{ '/docs.html#bases-views' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">Bases views</span><span class="arrow-card__desc">Klaar Table and Klaar Board for any base.</span></span>{% include arrow-icon.html %}</a></li>
-  <li><a class="arrow-card" href="{{ '/docs.html#catching-up' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">Catching up</span><span class="arrow-card__desc">Send tasks on and review what's overdue, one key each.</span></span>{% include arrow-icon.html %}</a></li>
+  <li><a class="arrow-card" href="{{ '/docs.html#getting-started' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">Get Started</span><span class="arrow-card__desc">Install Klaar and write your first task.</span></span>{% include arrow-icon.html %}</a></li>
+  <li><a class="arrow-card" href="{{ '/docs.html#the-basics' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">The Basics</span><span class="arrow-card__desc">Write tasks anywhere, give them a date with &gt;, and plan from your journal notes.</span></span>{% include arrow-icon.html %}</a></li>
+  <li><a class="arrow-card" href="{{ '/docs.html#great-features' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">Great Features</span><span class="arrow-card__desc">Tables and boards for any base, sending tasks on, and reviewing what's overdue.</span></span>{% include arrow-icon.html %}</a></li>
+  <li><a class="arrow-card" href="{{ '/docs.html#tips-and-tricks' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">Tips &amp; Tricks</span><span class="arrow-card__desc">Plan a week, find undated tasks, and the commands worth a hotkey.</span></span>{% include arrow-icon.html %}</a></li>
   <li><a class="arrow-card" href="{{ '/docs.html#settings' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">Settings</span><span class="arrow-card__desc">Folder, period types, markers, tags and Style Settings.</span></span>{% include arrow-icon.html %}</a></li>
   <li><a class="arrow-card" href="{{ '/docs.html#all-features' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">All features</span><span class="arrow-card__desc">Every feature, including the little ones.</span></span>{% include arrow-icon.html %}</a></li>
-  <li><a class="arrow-card" href="{{ '/docs.html#roadmap' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">Roadmap</span><span class="arrow-card__desc">What's planned next.</span></span>{% include arrow-icon.html %}</a></li>
+  <li><a class="arrow-card" href="{{ '/docs.html#more' | relative_url }}"><span class="arrow-card__text"><span class="arrow-card__title">Questions &amp; Support</span><span class="arrow-card__desc">Frequent questions, what's coming next, and how to get help.</span></span>{% include arrow-icon.html %}</a></li>
   <li><a class="arrow-card" href="{{ site.github_url }}" target="_blank" rel="noopener noreferrer"><span class="arrow-card__text"><span class="arrow-card__title">GitHub</span><span class="arrow-card__desc">Source, releases and issues.</span></span>{% include arrow-icon.html %}</a></li>
 </ul>
