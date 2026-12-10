@@ -2,8 +2,7 @@
 
 ## 2026.12.2
 
-- **Easier to use on a phone or tablet.** In the task sections above your journal notes, rows and headers are taller and the ⋯ and chevron buttons have a bigger area to tap, so you hit the task you meant. On a phone the tasks are no longer indented under their note's name, which leaves more room for the text, and a long link or word wraps instead of making the section wider than the screen. The task sections now line up with your note's text on any theme, on a phone and on a computer: before, some themes, like Verso, left them narrower than the text with a gap on both sides. Tapping a task, calendar day or date no longer leaves it highlighted as if the finger were still hovering over it; it lights up while you press instead.
-- **Faster with a large vault, most of all on mobile.** At startup Klaar now only reads notes that have tasks, and the calendar works out its markers in one pass instead of once per day, so it redraws much faster when you have thousands of tasks.
+- Various mobile improvements and fixes.
 
 ## 2026.12.1
 
