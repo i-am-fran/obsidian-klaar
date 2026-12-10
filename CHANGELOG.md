@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.2
+
+- **Easier to use on a phone or tablet.** In the task sections above your journal notes, rows and headers are taller and the ⋯ and chevron buttons have a bigger area to tap, so you hit the task you meant. Tapping a task, calendar day or date no longer leaves it highlighted as if the finger were still hovering over it; it lights up while you press instead.
+- **Faster with a large vault, most of all on mobile.** At startup Klaar now only reads notes that have tasks, and the calendar works out its markers in one pass instead of once per day, so it redraws much faster when you have thousands of tasks.
+
 ## 2026.12.1
 
 - **Checkbox icons on any theme.** Themes like Minimal draw an icon for each task marker; most others show the same tick for all of them. Turn on Settings → Experimental → Checkbox icons and `[/]`, `[-]`, `[>]`, `[<]`, `[?]` and `[I]` get their own icon in your notes and in Klaar's tables, boards and task sections. It's off by default, so a theme that draws its own keeps it.

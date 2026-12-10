@@ -24,10 +24,20 @@ export class TaskIndex extends Events {
 		return this.byPath.get(path) ?? [];
 	}
 
-	/** Reads every markdown file. Never stamps: there is no previous snapshot yet. */
+	/**
+	 * Reads every markdown file that has tasks. Tasks come from the metadata cache's list items, so a note whose cache
+	 * lists none (or that has no cache yet) would give none: it isn't read, which on a phone saves most of the startup
+	 * reads. A note indexed later fires 'changed' and is picked up then. Never stamps: there is no previous snapshot yet.
+	 */
 	async build(): Promise<void> {
 		const files = this.app.vault.getMarkdownFiles();
-		await Promise.all(files.map(async (file) => this.store(file, await this.app.vault.cachedRead(file))));
+		this.byPath.clear();
+		await Promise.all(
+			files.map(async (file) => {
+				const items = this.app.metadataCache.getFileCache(file)?.listItems;
+				if (items?.some((item) => item.task !== undefined)) this.store(file, await this.app.vault.cachedRead(file));
+			}),
+		);
 		this.notify();
 	}
 

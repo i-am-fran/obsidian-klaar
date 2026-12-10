@@ -4,7 +4,7 @@ import type { IsoDate } from '../core/dates';
 import { TASK_DRAG_MIME, parseDragPayload } from '../core/dragPayload';
 import { monthGrid } from '../core/monthGrid';
 import { periodOf } from '../core/periods';
-import { scheduleStatus } from '../core/query';
+import { scheduleStatuses } from '../core/query';
 import { setSchedule } from '../core/taskLine';
 import { editTask } from '../obsidian/editTask';
 import { sendTaskWithNotice } from '../obsidian/moveTask';
@@ -16,6 +16,8 @@ export const VIEW_TYPE_CALENDAR = 'klaar-calendar';
 
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
+type Statuses = ReturnType<typeof scheduleStatuses>;
 
 /** Makes a non-button element clickable from the keyboard (Enter or Space) as well as the mouse. */
 function onActivate(el: HTMLElement, handler: (evt: MouseEvent | KeyboardEvent) => void): void {
@@ -109,9 +111,9 @@ export class CalendarView extends ItemView {
 	}
 
 	/** Note dot (a period note exists) and task status (open ring, or check when all done) under a day or week number. */
-	private addMarks(cell: HTMLElement, key: string, all: ReturnType<TaskIndex['all']>) {
+	private addMarks(cell: HTMLElement, key: string, statuses: Statuses) {
 		const hasNote = this.app.vault.getFileByPath(periodNotePath(this.deps.getSettings().periodFolder, key)) !== null;
-		const status = scheduleStatus(all, key);
+		const status = statuses.get(key) ?? null;
 		if (!hasNote && status === null) return;
 		const marks = cell.createDiv({ cls: 'klaar-cal-marks' });
 		if (status === 'open') marks.createSpan({ cls: 'klaar-cal-open', attr: { 'aria-label': 'Open tasks' } });
@@ -159,26 +161,26 @@ export class CalendarView extends ItemView {
 		if (enabled.week) grid.createDiv({ text: 'wk', cls: 'klaar-cal-head klaar-cal-weeknum' });
 		for (const label of WEEKDAY_LABELS) grid.createDiv({ text: label, cls: 'klaar-cal-head' });
 
-		const all = this.deps.index.all();
+		const statuses = scheduleStatuses(this.deps.index.all());
 		for (const row of monthGrid(this.year, this.month)) {
 			if (enabled.week) {
 				const wk = grid.createDiv({ text: String(row.weekNumber), cls: 'klaar-cal-weeknum klaar-cal-link', attr: { 'aria-label': `Week ${row.weekNumber}` } });
 				if (row.weekKey === this.openKey) wk.addClass('is-open');
 				onActivate(wk, (e) => this.openPeriod(row.weekKey, e));
-				this.addMarks(wk, row.weekKey, all);
+				this.addMarks(wk, row.weekKey, statuses);
 			}
-			for (const day of row.days) this.renderDay(grid, day, all, enabled.day);
+			for (const day of row.days) this.renderDay(grid, day, statuses, enabled.day);
 		}
 	}
 
 	/** `openable` is false when daily notes are off: the day still takes dropped tasks but doesn't open a note. */
-	private renderDay(grid: HTMLElement, day: { date: IsoDate; inMonth: boolean }, all: ReturnType<TaskIndex['all']>, openable: boolean) {
+	private renderDay(grid: HTMLElement, day: { date: IsoDate; inMonth: boolean }, statuses: Statuses, openable: boolean) {
 		const cell = grid.createDiv({ cls: 'klaar-cal-day', attr: { 'aria-label': day.date } });
 		if (!day.inMonth) cell.addClass('is-outside');
 		if (day.date === this.today) cell.addClass('is-today');
 		if (day.date === this.openKey) cell.addClass('is-open');
 		cell.createSpan({ text: String(Number(day.date.slice(8, 10))) });
-		this.addMarks(cell, day.date, all);
+		this.addMarks(cell, day.date, statuses);
 
 		if (openable) onActivate(cell, (e) => this.openPeriod(day.date, e));
 		else cell.addClass('is-static');

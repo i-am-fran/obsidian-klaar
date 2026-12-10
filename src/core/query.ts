@@ -107,13 +107,21 @@ export function sortByMarkers(tasks: TaskRef[]): TaskRef[] {
 
 /** What the calendar shows for a period: open tasks win over done ones; cancelled and parked (someday, question, idea) tasks don't count. Rollups from other periods are ignored. */
 export function scheduleStatus(all: TaskRef[], key: string): 'open' | 'done' | null {
-	let status: 'open' | 'done' | null = null;
+	return scheduleStatuses(all).get(key) ?? null;
+}
+
+/**
+ * `scheduleStatus` for every scheduled period at once, in one pass over the tasks: the calendar asks about some fifty
+ * days and weeks per redraw, and one scan per cell is slow on a phone with a large vault.
+ */
+export function scheduleStatuses(all: TaskRef[]): Map<string, 'open' | 'done'> {
+	const statuses = new Map<string, 'open' | 'done'>();
 	for (const t of all) {
-		if (t.scheduleKey !== key || t.cancelled || isParked(t)) continue;
-		if (!t.checked) return 'open';
-		status = 'done';
+		if (t.scheduleKey === null || t.cancelled || isParked(t)) continue;
+		if (!t.checked) statuses.set(t.scheduleKey, 'open');
+		else if (!statuses.has(t.scheduleKey)) statuses.set(t.scheduleKey, 'done');
 	}
-	return status;
+	return statuses;
 }
 
 /** Groups tasks by schedule key, earliest deadline first (`compareDeadline`); tasks without a (valid) schedule go in a last "Undated" group. */

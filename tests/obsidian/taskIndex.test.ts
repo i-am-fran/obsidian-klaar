@@ -86,3 +86,25 @@ describe('TaskIndex done stamp', () => {
 		expect(t.disk()).toBe('- [ ] A\n');
 	});
 });
+
+describe('TaskIndex build', () => {
+	it('only reads notes whose cached metadata lists a task', async () => {
+		const { TaskIndex } = await import('../../src/obsidian/taskIndex');
+		const withTask = { path: 'a.md', extension: 'md' };
+		const noTasks = { path: 'b.md', extension: 'md' };
+		const noCache = { path: 'c.md', extension: 'md' };
+		const caches: Record<string, unknown> = {
+			'a.md': cache,
+			'b.md': { listItems: [{ position: { start: { line: 0 } } }] },
+		};
+		const read = vi.fn(async (_file: { path: string }) => '- [ ] A\n');
+		const app = {
+			vault: { getMarkdownFiles: () => [withTask, noTasks, noCache], cachedRead: read },
+			metadataCache: { getFileCache: (f: { path: string }) => caches[f.path] ?? null },
+		};
+		const index = new TaskIndex(app as never, () => ({ periodFolder: 'Journal', stampDone: true, tags: [] }) as never);
+		await index.build();
+		expect(read.mock.calls.map(([f]) => f.path)).toEqual(['a.md']);
+		expect(index.all().map((t) => t.path)).toEqual(['a.md']);
+	});
+});
