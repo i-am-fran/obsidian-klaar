@@ -619,6 +619,8 @@ body {
 .klaar-task-text {
 	flex: 0 1 auto;
 	min-width: 0;
+	/* A long link or word breaks instead of pushing the section wider than a phone screen. */
+	overflow-wrap: anywhere;
 	text-wrap: pretty;
 }
 
@@ -732,6 +734,16 @@ body {
 	margin-right: calc(-1 * var(--size-4-2));
 	margin-bottom: calc(-1 * var(--size-4-2));
 	padding: var(--size-4-2);
+}
+
+/*
+ * On a phone, indenting the rows past the note's chevron costs a sixth of the screen's width, and the text wraps after
+ * a few words. Rows and headings start where the chevron does instead, like a list in Reminders or Things; the note's
+ * name above them still marks the group.
+ */
+.is-phone .klaar-scheduled .klaar-task-row,
+.is-phone .klaar-scheduled .klaar-task-heading {
+	padding-left: var(--size-4-2);
 }
 
 /* A task line opened from a Klaar view: tinted for a moment, then fades. */
