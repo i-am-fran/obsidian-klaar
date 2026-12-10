@@ -512,8 +512,9 @@ body {
 }
 
 /*
- * Some themes (Minimal) keep the editor's sizer full width and narrow each child instead, so the section sizes itself
- * like the inline title: the theme's own width variables where they exist, else Obsidian's readable line width.
+ * Until the section has measured the text (below), a first guess: some themes (Minimal) keep the editor's sizer full
+ * width and narrow each child instead, so the section sizes itself like the inline title: the theme's own width
+ * variables where they exist, else Obsidian's readable line width.
  * The width falls back to 100%, not auto: the sizer is a flex column, and auto margins on an auto-width item shrink it
  * to its content.
  */
@@ -521,6 +522,17 @@ body {
 	width: var(--line-width, 100%);
 	max-width: var(--max-width, var(--file-line-width));
 	margin-inline: var(--content-margin, auto);
+}
+
+/*
+ * Once the section has measured where the note's text sits (scheduledSection.ts), it takes exactly that edge and width,
+ * on any theme and with readable line width on or off. The rule above only covers the moment before that.
+ */
+.markdown-source-view.mod-cm6 .cm-sizer > .klaar-scheduled.is-aligned {
+	width: var(--klaar-text-width);
+	max-width: none;
+	margin-left: var(--klaar-text-start);
+	margin-right: 0;
 }
 
 .klaar-section + .klaar-section {
