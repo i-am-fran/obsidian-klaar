@@ -28,16 +28,19 @@ export class TaskIndex extends Events {
 	 * Reads every markdown file that has tasks. Tasks come from the metadata cache's list items, so a note whose cache
 	 * lists none (or that has no cache yet) would give none: it isn't read, which on a phone saves most of the startup
 	 * reads. A note indexed later fires 'changed' and is picked up then. Never stamps: there is no previous snapshot yet.
+	 * Builds into a new map and swaps it in at the end, so while the reads are pending (a rebuild after a settings change)
+	 * the sections and the done stamp keep using the old tasks instead of an empty or half-filled index.
 	 */
 	async build(): Promise<void> {
 		const files = this.app.vault.getMarkdownFiles();
-		this.byPath.clear();
+		const next = new Map<string, TaskRef[]>();
 		await Promise.all(
 			files.map(async (file) => {
 				const items = this.app.metadataCache.getFileCache(file)?.listItems;
-				if (items?.some((item) => item.task !== undefined)) this.store(file, await this.app.vault.cachedRead(file));
+				if (items?.some((item) => item.task !== undefined)) next.set(file.path, this.read(file, await this.app.vault.cachedRead(file)));
 			}),
 		);
+		this.byPath = next;
 		this.notify();
 	}
 
@@ -70,8 +73,13 @@ export class TaskIndex extends Events {
 		return extractTasks(file.path, data.split('\n'), taskLines, period, headings, settings.tags, settings.slashInProgress, markersOf(settings), parents);
 	}
 
+	/** A file's tasks, from its text and its current metadata cache. */
+	private read(file: TFile, data: string): TaskRef[] {
+		return this.extract(file, data, this.app.metadataCache.getFileCache(file));
+	}
+
 	private store(file: TFile, data: string): TaskRef[] {
-		const tasks = this.extract(file, data, this.app.metadataCache.getFileCache(file));
+		const tasks = this.read(file, data);
 		this.byPath.set(file.path, tasks);
 		return tasks;
 	}

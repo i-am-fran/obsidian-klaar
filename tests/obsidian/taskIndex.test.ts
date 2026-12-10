@@ -107,4 +107,32 @@ describe('TaskIndex build', () => {
 		expect(read.mock.calls.map(([f]) => f.path)).toEqual(['a.md']);
 		expect(index.all().map((t) => t.path)).toEqual(['a.md']);
 	});
+
+	it('keeps the old tasks while a rebuild is still reading', async () => {
+		const { TaskIndex } = await import('../../src/obsidian/taskIndex');
+		const file = { path: 'a.md', extension: 'md' };
+		let text = '- [ ] A\n';
+		let release: () => void = () => {};
+		let hold = false;
+		const app = {
+			vault: {
+				getMarkdownFiles: () => [file],
+				cachedRead: async () => {
+					if (hold) await new Promise<void>((resolve) => (release = resolve));
+					return text;
+				},
+			},
+			metadataCache: { getFileCache: () => cache },
+		};
+		const index = new TaskIndex(app as never, () => ({ periodFolder: 'Journal', stampDone: true, tags: [] }) as never);
+		await index.build();
+		hold = true;
+		text = '- [ ] B\n';
+		const rebuild = index.build();
+		await Promise.resolve();
+		expect(index.all().map((t) => t.text)).toEqual(['A']);
+		release();
+		await rebuild;
+		expect(index.all().map((t) => t.text)).toEqual(['B']);
+	});
 });

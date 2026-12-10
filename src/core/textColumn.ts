@@ -17,3 +17,14 @@ export function textColumn(sizer: { left: number; paddingLeft: number }, line: L
 	if (width <= 0) return null;
 	return { start: Math.round(line.left + line.paddingLeft - sizer.left - sizer.paddingLeft), width: Math.round(width) };
 }
+
+/**
+ * Editor line classes whose left padding is an indent, not the edge of the text: lists and tasks (a hanging indent),
+ * quotes and code blocks. Such a line can't show where the text column starts.
+ */
+const INDENTED_LINE = ['HyperMD-list-line', 'HyperMD-quote', 'HyperMD-codeblock'];
+
+/** Whether an editor line (by its class list) starts at the text column, so it can be measured for `textColumn`. */
+export function isPlainTextLine(classes: string[]): boolean {
+	return !classes.some((c) => INDENTED_LINE.includes(c));
+}
