@@ -157,6 +157,18 @@ body {
 	color: var(--text-accent);
 }
 
+/* Hover looks wait for a real pointer: on a touch screen they would stick to whatever was last tapped. */
+@media (hover: none) {
+	.klaar-cal-link:hover {
+		color: var(--text-normal);
+	}
+
+	.klaar-cal-year.klaar-cal-link:hover,
+	.klaar-cal-quarter.klaar-cal-link:hover {
+		color: var(--text-muted);
+	}
+}
+
 .klaar-cal-month {
 	font-size: var(--font-ui-medium);
 	font-weight: var(--font-semibold);
@@ -234,13 +246,27 @@ body {
 	color: var(--text-faint);
 }
 
-.klaar-cal-day:hover,
-.klaar-cal-weeknum.klaar-cal-link:hover {
-	background: var(--background-modifier-hover);
+@media (hover: hover) {
+	.klaar-cal-day:hover,
+	.klaar-cal-weeknum.klaar-cal-link:hover {
+		background: var(--background-modifier-hover);
+	}
+
+	.klaar-cal-weeknum.klaar-cal-link:hover {
+		color: var(--text-accent);
+	}
 }
 
-.klaar-cal-weeknum.klaar-cal-link:hover {
-	color: var(--text-accent);
+@media (hover: none) {
+	.klaar-cal-weeknum.klaar-cal-link:hover {
+		color: var(--text-faint);
+	}
+}
+
+/* A tap shows where it landed instead. */
+.klaar-cal-day:not(.is-static):active,
+.klaar-cal-weeknum.klaar-cal-link:active {
+	background: var(--background-modifier-hover);
 }
 
 .klaar-cal-link:focus-visible,
@@ -268,7 +294,13 @@ body {
 	font-weight: var(--font-semibold);
 }
 
-.klaar-cal-day.is-today:hover {
+@media (hover: hover) {
+	.klaar-cal-day.is-today:hover {
+		background: color-mix(in srgb, var(--interactive-accent) 30%, transparent);
+	}
+}
+
+.klaar-cal-day.is-today:not(.is-static):active {
 	background: color-mix(in srgb, var(--interactive-accent) 30%, transparent);
 }
 
@@ -373,7 +405,14 @@ body {
 	transition: background-color var(--klaar-fast) ease-out, color var(--klaar-fast) ease-out;
 }
 
-.klaar-acc > .klaar-acc-head:hover,
+@media (hover: hover) {
+	.klaar-acc > .klaar-acc-head:hover {
+		background: var(--background-modifier-hover);
+		box-shadow: none;
+		color: var(--text-normal);
+	}
+}
+
 .klaar-acc > .klaar-acc-head:active {
 	background: var(--background-modifier-hover);
 	box-shadow: none;
@@ -421,8 +460,10 @@ body {
 	cursor: pointer;
 }
 
-.klaar-acc-head.is-split > .klaar-acc-chevron:hover {
-	color: var(--text-normal);
+@media (hover: hover) {
+	.klaar-acc-head.is-split > .klaar-acc-chevron:hover {
+		color: var(--text-normal);
+	}
 }
 
 .klaar-acc-head.is-split > .klaar-acc-title {
@@ -431,9 +472,11 @@ body {
 	cursor: pointer;
 }
 
-.klaar-acc-head.is-split > .klaar-acc-title:hover {
-	color: var(--text-accent);
-	text-decoration: underline;
+@media (hover: hover) {
+	.klaar-acc-head.is-split > .klaar-acc-title:hover {
+		color: var(--text-accent);
+		text-decoration: underline;
+	}
 }
 
 .klaar-acc-count {
@@ -473,8 +516,9 @@ body {
 }
 
 /*
- * Some themes (Minimal) keep the editor's sizer full width and narrow each child instead, so the section sizes itself
- * like the inline title: the theme's own width variables where they exist, else Obsidian's readable line width.
+ * Until the section has measured the text (below), a first guess: some themes (Minimal) keep the editor's sizer full
+ * width and narrow each child instead, so the section sizes itself like the inline title: the theme's own width
+ * variables where they exist, else Obsidian's readable line width.
  * The width falls back to 100%, not auto: the sizer is a flex column, and auto margins on an auto-width item shrink it
  * to its content.
  */
@@ -482,6 +526,17 @@ body {
 	width: var(--line-width, 100%);
 	max-width: var(--max-width, var(--file-line-width));
 	margin-inline: var(--content-margin, auto);
+}
+
+/*
+ * Once the section has measured where the note's text sits (scheduledSection.ts), it takes exactly that edge and width,
+ * on any theme and with readable line width on or off. The rule above only covers the moment before that.
+ */
+.markdown-source-view.mod-cm6 .cm-sizer > .klaar-scheduled.is-aligned {
+	width: var(--klaar-text-width);
+	max-width: none;
+	margin-left: var(--klaar-text-start);
+	margin-right: 0;
 }
 
 .klaar-section + .klaar-section {
@@ -497,8 +552,10 @@ body {
 	text-transform: uppercase;
 }
 
-.klaar-section > .klaar-acc-head:hover {
-	color: var(--text-muted);
+@media (hover: hover) {
+	.klaar-section > .klaar-acc-head:hover {
+		color: var(--text-muted);
+	}
 }
 
 .klaar-section > .klaar-acc-head > .klaar-acc-count {
@@ -563,8 +620,10 @@ body {
 	transition: background-color var(--klaar-fast) ease-out;
 }
 
-.klaar-task-row:hover {
-	background: var(--background-modifier-hover);
+@media (hover: hover) {
+	.klaar-task-row:hover {
+		background: var(--background-modifier-hover);
+	}
 }
 
 /* Centre the checkbox on the first line of text, whatever the theme's line height. */
@@ -578,6 +637,8 @@ body {
 .klaar-task-text {
 	flex: 0 1 auto;
 	min-width: 0;
+	/* A long link or word breaks instead of pushing the section wider than a phone screen. */
+	overflow-wrap: anywhere;
 	text-wrap: pretty;
 }
 
@@ -619,9 +680,11 @@ body {
 	transition: color var(--klaar-fast) ease-out;
 }
 
-.klaar-task-source:hover {
-	color: var(--text-accent);
-	text-decoration: underline;
+@media (hover: hover) {
+	.klaar-task-source:hover {
+		color: var(--text-accent);
+		text-decoration: underline;
+	}
 }
 
 /*
@@ -641,8 +704,10 @@ body {
 	margin-left: 0;
 }
 
-.klaar-task-row > .klaar-task-move:hover {
-	color: var(--text-normal);
+@media (hover: hover) {
+	.klaar-task-row > .klaar-task-move:hover {
+		color: var(--text-normal);
+	}
 }
 
 .klaar-task-row > .klaar-task-move:active {
@@ -659,6 +724,48 @@ body {
 	.klaar-task-row:focus-within > .klaar-task-move {
 		opacity: 1;
 	}
+}
+
+/*
+ * Touch sizes. On phones and tablets the task sections' rows and headers are tall enough to hit with a thumb, and the
+ * chevron and ⋯ buttons get a larger hit area; negative margins take that area out of the row's own padding, so the
+ * text keeps its place and only the gaps between rows grow.
+ */
+.is-mobile .klaar-acc > .klaar-acc-head,
+.is-mobile .klaar-section > .klaar-acc-head {
+	min-height: 40px;
+}
+
+.is-mobile .klaar-acc > .klaar-acc-action {
+	height: 40px;
+}
+
+.is-mobile .klaar-acc-head.is-split > .klaar-acc-chevron {
+	margin-block: calc(-1 * var(--size-2-1));
+	margin-left: calc(-1 * var(--size-4-2));
+	padding: var(--size-4-2);
+}
+
+.is-mobile .klaar-task-row {
+	min-height: 40px;
+	padding-block: var(--size-4-2);
+}
+
+.is-mobile .klaar-task-row > .klaar-task-move {
+	margin-top: calc((1lh - var(--icon-size)) / 2 - var(--size-4-2));
+	margin-right: calc(-1 * var(--size-4-2));
+	margin-bottom: calc(-1 * var(--size-4-2));
+	padding: var(--size-4-2);
+}
+
+/*
+ * On a phone, indenting the rows past the note's chevron costs a sixth of the screen's width, and the text wraps after
+ * a few words. Rows and headings start where the chevron does instead, like a list in Reminders or Things; the note's
+ * name above them still marks the group.
+ */
+.is-phone .klaar-scheduled .klaar-task-row,
+.is-phone .klaar-scheduled .klaar-task-heading {
+	padding-left: var(--size-4-2);
 }
 
 /* A task line opened from a Klaar view: tinted for a moment, then fades. */
@@ -845,8 +952,10 @@ body {
 	padding-top: var(--bases-table-group-gap, 10px);
 }
 
-.klaar-table-row:hover {
-	background: var(--bases-table-row-background-hover, var(--background-modifier-hover));
+@media (hover: hover) {
+	.klaar-table-row:hover {
+		background: var(--bases-table-row-background-hover, var(--background-modifier-hover));
+	}
 }
 
 .klaar-col-check,
@@ -1154,7 +1263,13 @@ body {
 	transition: background-color var(--klaar-fast, 120ms) ease-out;
 }
 
-.klaar-chip:hover {
+@media (hover: hover) {
+	.klaar-chip:hover {
+		background-color: color-mix(in srgb, var(--klaar-chip-color) calc(var(--klaar-tag-tint) + 8%), transparent);
+	}
+}
+
+.klaar-chip:active {
 	background-color: color-mix(in srgb, var(--klaar-chip-color) calc(var(--klaar-tag-tint) + 8%), transparent);
 }
 
@@ -1455,7 +1570,12 @@ body {
 
 .klaar-acc > .klaar-acc-action:hover {
 	background: transparent;
-	color: var(--text-normal);
+}
+
+@media (hover: hover) {
+	.klaar-acc > .klaar-acc-action:hover {
+		color: var(--text-normal);
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

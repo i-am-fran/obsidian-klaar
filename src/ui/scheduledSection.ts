@@ -5,6 +5,7 @@ import { defaultOpen, groupId, stateKey } from '../core/groupState';
 import { groupByNote } from '../core/noteGroups';
 import { scheduledFor, splitDone } from '../core/query';
 import type { TaskRef } from '../core/tasks';
+import { isPlainTextLine, textColumn } from '../core/textColumn';
 import { periodOfFile } from '../obsidian/periodNotes';
 import type { TaskIndex } from '../obsidian/taskIndex';
 import type { KlaarSettings } from '../settings';
@@ -28,6 +29,20 @@ export class ScheduledSection {
 	/** Note groups the user closed this session; everything else starts open. */
 	private closedNotes = new Set<string>();
 	readonly refresh = debounce(() => this.renderAll(), 100, true);
+	/** Lines the sections up with the text again after the window, a pane or the theme changed. */
+	private readonly realign = debounce(() => this.alignAll(), 50, true);
+	/** Last seen width of each observed editor sizer, so typing (which only changes its height) doesn't realign. */
+	private sizerWidths = new WeakMap<Element, number>();
+	/** Realigns when an editor's width changes without a window resize, as when Readable line width is toggled. */
+	private readonly sizerObserver = new ResizeObserver((entries) => {
+		let changed = false;
+		for (const entry of entries) {
+			const width = entry.contentRect.width;
+			if (this.sizerWidths.get(entry.target) !== width) changed = true;
+			this.sizerWidths.set(entry.target, width);
+		}
+		if (changed) this.realign();
+	});
 
 	constructor(private app: App, private deps: ScheduledSectionDeps) {}
 
@@ -38,11 +53,15 @@ export class ScheduledSection {
 		register(workspace.on('layout-change', () => this.refresh()));
 		register(workspace.on('active-leaf-change', () => this.refresh()));
 		register(this.deps.index.on('updated', () => this.refresh()));
+		register(workspace.on('resize', () => this.realign()));
+		register(workspace.on('css-change', () => this.realign()));
 		this.refresh();
 	}
 
 	removeAll(): void {
 		this.refresh.cancel();
+		this.realign.cancel();
+		this.sizerObserver.disconnect();
 		// Per view, not `document`: popout windows have their own document.
 		for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
 			leaf.view.containerEl.querySelectorAll(`.${SECTION_CLS}`).forEach((n) => n.remove());
@@ -127,6 +146,40 @@ export class ScheduledSection {
 			}
 		}
 		if (section.parentElement !== anchor.parent || section.nextElementSibling !== anchor.before) anchor.parent.insertBefore(section, anchor.before);
+		this.align(section);
+	}
+
+	private alignAll(): void {
+		for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
+			leaf.view.containerEl.querySelectorAll<HTMLElement>(`.${SECTION_CLS}`).forEach((section) => this.align(section));
+		}
+	}
+
+	/**
+	 * In the editor, gives the section the same left edge and width as the note's text, measured from one of its plain
+	 * lines (see `textColumn`; list, quote and code lines are indented), so it lines up whichever way the theme narrows
+	 * the text. A note with no plain line is measured from its content box instead. Reading mode needs nothing: the
+	 * section sits in the header above the text, which themes size like the text. A note whose lines aren't laid out
+	 * (a hidden tab) keeps what it had; it is aligned again when shown.
+	 */
+	private align(section: HTMLElement): void {
+		const sizer = section.parentElement;
+		if (!sizer?.hasClass('cm-sizer')) return;
+		this.sizerObserver.observe(sizer);
+		const line =
+			Array.from(sizer.querySelectorAll<HTMLElement>('.cm-content > .cm-line')).find((l) => l.offsetWidth > 0 && isPlainTextLine(Array.from(l.classList))) ??
+			sizer.querySelector<HTMLElement>('.cm-content');
+		if (!line || line.offsetWidth === 0) return;
+		const style = (el: HTMLElement) => sizer.win.getComputedStyle(el);
+		const lineStyle = style(line);
+		const lineRect = line.getBoundingClientRect();
+		const column = textColumn(
+			{ left: sizer.getBoundingClientRect().left, paddingLeft: parseFloat(style(sizer).paddingLeft) || 0 },
+			{ left: lineRect.left, width: lineRect.width, paddingLeft: parseFloat(lineStyle.paddingLeft) || 0, paddingRight: parseFloat(lineStyle.paddingRight) || 0 },
+		);
+		if (!column) return;
+		section.addClass('is-aligned');
+		section.setCssProps({ '--klaar-text-start': `${column.start}px`, '--klaar-text-width': `${column.width}px` });
 	}
 
 	/** One accordion per source note, with its tasks under their headings. */

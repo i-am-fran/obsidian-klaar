@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { ALL_PERIODS, parsePeriodKey } from '../../src/core/periods';
 import type { Period } from '../../src/core/periods';
-import { isOpen, matchesMarker, scheduleStatus, scheduledFor, sortByMarkers, splitDone } from '../../src/core/query';
+import { isOpen, matchesMarker, scheduleStatus, scheduleStatuses, scheduledFor, sortByMarkers, splitDone } from '../../src/core/query';
 import type { MarkerFilter } from '../../src/core/query';
 import type { TaskRef } from '../../src/core/tasks';
 
@@ -123,6 +123,19 @@ describe('scheduleStatus', () => {
 		expect(scheduleStatus(all, '2026-10-20')).toBeNull();
 		expect(scheduleStatus([cancelled], '2026-10-19')).toBeNull();
 		expect(scheduleStatus([w43], '2026-10-19')).toBeNull();
+	});
+});
+
+describe('scheduleStatuses', () => {
+	test('gives every scheduled period the same status scheduleStatus does, in one pass', () => {
+		const tasks = [...all, done, cancelled];
+		const map = scheduleStatuses(tasks);
+		for (const key of new Set(tasks.map((t) => t.scheduleKey).filter((k): k is string => k !== null))) {
+			expect(map.get(key) ?? null).toBe(scheduleStatus(tasks, key));
+		}
+	});
+	test('leaves out periods with only cancelled tasks', () => {
+		expect(scheduleStatuses([cancelled]).size).toBe(0);
 	});
 });
 
