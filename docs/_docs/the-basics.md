@@ -110,7 +110,7 @@ Klaar doesn't delete tasks. Every change it makes is a small rewrite of one line
 
 ### Set a priority with tags {#tags}
 
-Tags listed in **Settings** → **Klaar** → **Tags** become coloured pills in the editor, in reading mode and in Klaar's own views. Each listed tag has a colour and a role. Klaar starts with these:
+Tags listed in **Settings** → **Klaar** → **Tasks** → **Tags** become coloured pills in the editor, in reading mode and in Klaar's own views. Each listed tag has a colour and a role. Klaar starts with these:
 
 | Tag | Colour | Role |
 | --- | --- | --- |

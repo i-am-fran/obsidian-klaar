@@ -84,7 +84,7 @@ describe('Settings layout', () => {
 
 	it('groups settings by what they do', () => {
 		const { groups } = layout();
-		expect(groups.map((g) => g.heading)).toEqual(['Journal notes', 'Tasks', 'Markers', 'Appearance', 'Tags', undefined, 'Support']);
+		expect(groups.map((g) => g.heading)).toEqual(['Journal notes', 'Tasks', 'Markers', 'Appearance', 'Support']);
 	});
 
 	it('puts the folder and the period types together', () => {
@@ -99,7 +99,7 @@ describe('Settings layout', () => {
 
 	it('keeps task behaviour and looks apart', () => {
 		const { group } = layout();
-		expect(group('Tasks').map((i) => i.control?.key)).toEqual(['stampDone', 'moveTo']);
+		expect(group('Tasks').map((i) => i.control?.key ?? i.name)).toEqual(['stampDone', 'moveTo', 'Tags']);
 		expect(group('Appearance').map((i) => i.control?.key)).toEqual(['dateLabels', 'doneStamp', 'checkboxIcons']);
 	});
 
@@ -115,5 +115,22 @@ describe('Settings layout', () => {
 		const { group } = layout();
 		expect(group('Journal notes')[0]?.aliases).toEqual(expect.arrayContaining(['daily notes', 'periodic notes']));
 		expect(group('Markers')[0]?.aliases).toEqual(expect.arrayContaining(['status', 'checkbox']));
+	});
+
+	it('keeps the tags on their own page, with what they do and how many there are', () => {
+		const { group } = layout();
+		const tags = group('Tasks').find((i) => i.name === 'Tags') as unknown as SettingDefinitionPage;
+		expect(tags.type).toBe('page');
+		expect(tags.desc).toContain('A role sets priority or in progress');
+		expect(value(tags.displayValue)).toBe('4 tags');
+		const list = (tags.items as Item[])[0];
+		expect(list?.type).toBe('list');
+		expect(list?.items?.map((i) => i.name)).toEqual(['#p1', '#p2', '#p3', '#bugs']);
+	});
+
+	it('says one tag, not one tags', () => {
+		const { group } = layout({ tags: [{ tag: 'p1', color: '#f00', role: 'priority-high' }] });
+		const tags = group('Tasks').find((i) => i.name === 'Tags') as unknown as SettingDefinitionPage;
+		expect(value(tags.displayValue)).toBe('1 tag');
 	});
 });

@@ -129,6 +129,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 						aliases: ['position', 'top', 'bottom', 'end'],
 						control: { type: 'dropdown', key: 'moveTo', options: { end: 'The end of the note', start: 'The top of the note' } },
 					},
+					this.tagsPage(),
 				],
 			},
 			{
@@ -192,7 +193,6 @@ export class KlaarSettingTab extends PluginSettingTab {
 					},
 				],
 			},
-			...this.tagSection(),
 			{
 				type: 'group',
 				heading: 'Support',
@@ -309,14 +309,13 @@ export class KlaarSettingTab extends PluginSettingTab {
 	}
 
 	/**
-	 * Tags: one row per tag (name, role, colour) with Obsidian's own add and delete buttons, then what tags do. The
-	 * explanation is its own row because a list has no description of its own.
+	 * Tags: a page with one row per tag (name, role, colour) and Obsidian's own add and delete buttons. The entry says
+	 * what tags do (a list has no description of its own) and how many there are.
 	 */
-	private tagSection(): SettingDefinitionItem[] {
+	private tagsPage(): SettingDefinitionPage {
 		const tags = this.plugin.settings.tags;
 		const list: SettingDefinitionList = {
 			type: 'list',
-			heading: 'Tags',
 			emptyState: 'No tags yet.',
 			addItem: {
 				name: 'Add tag',
@@ -337,13 +336,13 @@ export class KlaarSettingTab extends PluginSettingTab {
 				render: (setting) => this.renderTagRow(setting, rule),
 			})),
 		};
-		return [
-			list,
-			{
-				type: 'group',
-				items: [{ name: 'Coloured tags', aliases: ['priority', 'colours', 'colors', 'p1'], desc: 'Listed tags are coloured everywhere. A role sets priority or in progress. Any tag can be a board column (Configure view).' }],
-			},
-		];
+		return {
+			type: 'page',
+			name: 'Tags',
+			desc: 'Listed tags are coloured everywhere. A role sets priority or in progress. Any tag can be a board column (Configure view).',
+			displayValue: () => (tags.length === 1 ? '1 tag' : `${tags.length} tags`),
+			items: [list],
+		};
 	}
 
 	private renderTagRow(setting: Setting, rule: TagRule): void {
@@ -392,7 +391,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 
 		if (TAG_KEYS.has(key)) {
 			await this.plugin.saveTagSettings();
-			if (key === 'slashInProgress' && !canMarkInProgress(settings.tags, settings.slashInProgress)) new Notice('To mark tasks in progress, add a tag below and set its role to in progress.');
+			if (key === 'slashInProgress' && !canMarkInProgress(settings.tags, settings.slashInProgress)) new Notice('To mark tasks in progress, add a tag under tags and set its role to in progress.');
 		} else if (DISPLAY_KEYS.has(key)) {
 			await this.plugin.saveDisplaySettings();
 		} else {

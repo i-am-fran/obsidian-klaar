@@ -85,7 +85,7 @@ A tag like `#waiting` or `#blocked` can have its own column on a board by status
 
 To add a tag column:
 
-1. In **Settings** → **Klaar** → **Tags**, add the tag with the Label role.
+1. In **Settings** → **Klaar** → **Tasks** → **Tags**, add the tag with the Label role.
 2. On the board, open **Configure view** → **Tag columns**.
 3. Turn on the tag.
 

@@ -33,7 +33,7 @@ All of Klaar's settings are in **Settings** → **Klaar**:
 | Appearance: Schedule labels | Friendly (Fri 23 Oct) |
 | Appearance: Done date | Small and muted (shown while Add done date is on) |
 | Appearance: Checkbox icons (experimental) | off |
-| Tags | `#p1`, `#p2`, `#p3`, `#bugs` |
+| Tasks: Tags | `#p1`, `#p2`, `#p3`, `#bugs` |
 
 **New and moved tasks go at** applies to every way a task lands in a note: **Move task to note…**, **Send task to…**, Review overdue and the **New task** button in the Klaar Table and Board. The top of the note is just below any frontmatter.
 
