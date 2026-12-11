@@ -15,6 +15,8 @@ export default defineConfig(
 		'tsconfig.json',
 		'.claude',
 		'brag-output',
+		'test-vaults',
+		'scripts/test-vaults.mjs',
 	]),
 	{
 		languageOptions: {

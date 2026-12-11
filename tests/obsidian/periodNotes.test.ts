@@ -23,6 +23,7 @@ function fakeApp(paths: string[], plugins: { daily?: unknown; periodic?: unknown
 	const created: string[] = [];
 	const app = {
 		vault: {
+			getMarkdownFiles: () => [...files.values()],
 			getFileByPath: (p: string) => files.get(p) ?? null,
 			getFolderByPath: (p: string) => (folders.has(p) ? {} : null),
 			createFolder: async (p: string) => {
@@ -54,6 +55,10 @@ describe('findPeriodNote', () => {
 	it('finds a note with that name elsewhere under the journal folder', () => {
 		const { app } = fakeApp(['_Today/old/2026-12-11.md']);
 		expect(findPeriodNote(app, settings(), '2026-12-11')?.path).toBe('_Today/old/2026-12-11.md');
+	});
+	it('finds the journal note when a namesake outside the folder comes first', () => {
+		const { app } = fakeApp(['Archive/2026-12-11.md', '_Today/2026-12-11.md']);
+		expect(findPeriodNote(app, settings(), '2026-12-11')?.path).toBe('_Today/2026-12-11.md');
 	});
 	it('ignores a note with that name outside the journal folder', () => {
 		const { app } = fakeApp(['Elsewhere/2026-12-11.md']);

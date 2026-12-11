@@ -22,7 +22,10 @@ export function findPeriodNote(app: App, settings: KlaarSettings, key: string): 
 	const atPath = app.vault.getFileByPath(notePathFor(settings, key));
 	if (atPath) return atPath;
 	const named = app.metadataCache.getFirstLinkpathDest(key, '');
-	return named && periodKeyForPath(named.path, settings.periodFolder) === key ? named : null;
+	if (!named) return null;
+	if (periodKeyForPath(named.path, settings.periodFolder) === key) return named;
+	// A namesake outside the journal folder won the link; look through the vault for the one inside it (rare).
+	return app.vault.getMarkdownFiles().find((f) => periodKeyForPath(f.path, settings.periodFolder) === key) ?? null;
 }
 
 /** The period a file represents, or null if it is not a period note in `folder`. */
