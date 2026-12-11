@@ -11,10 +11,16 @@ describe('drag payload', () => {
 		expect(parseDragPayload(encodeDragPayload(ref))).toEqual({ path: 'a/b.md', line: 3, raw: '- [ ] x' });
 	});
 
-	test.each(['', 'nope', '{}', '[]', 'null', '{"path":"a","line":"1","raw":"x"}', '{"path":"a","line":1}', '{"path":1,"line":1,"raw":"x"}'])(
-		'rejects malformed %j',
-		(s) => {
-			expect(parseDragPayload(s)).toBeNull();
-		},
-	);
+	test.each([
+		'',
+		'nope',
+		'{}',
+		'[]',
+		'null',
+		'{"path":"a","line":"1","raw":"x"}',
+		'{"path":"a","line":1}',
+		'{"path":1,"line":1,"raw":"x"}',
+	])('rejects malformed %j', (s) => {
+		expect(parseDragPayload(s)).toBeNull();
+	});
 });

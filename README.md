@@ -16,7 +16,7 @@ Klaar is minimal on purpose. Your tasks stay plain Markdown checkboxes in your o
 
 It feels like part of Obsidian rather than an app inside an app. Journal notes are just notes and the calendar is a simple sidebar. When you want a table or a board of your tasks, Klaar plugs into Bases with two views, Klaar Table and Klaar Board, instead of inventing its own query language.
 
-In Dutch, *Klaar* means clear, and it's also what you say when something is done or ready.
+In Dutch, _Klaar_ means clear, and it's also what you say when something is done or ready.
 
 ## How it works
 
@@ -37,16 +37,16 @@ The link reads as a small chip such as `Fri 23 Oct` or `Week 43`, red when the t
   <img src="assets/screenshots/schedule-picker.webp" alt="Typing > after a task opens the date picker: Today, Tomorrow and the next seven days with their dates" width="49%">
 </p>
 
-| You write | It means |
-|---|---|
-| `- [ ]` | to do |
-| `- [x]` | done |
-| `- [/]` | in progress |
-| `- [>]` | next |
-| `- [<]` | someday |
-| `- [-]` | cancelled |
+| You write | It means    |
+| --------- | ----------- |
+| `- [ ]`   | to do       |
+| `- [x]`   | done        |
+| `- [/]`   | in progress |
+| `- [>]`   | next        |
+| `- [<]`   | someday     |
+| `- [-]`   | cancelled   |
 
-Two more are experimental and off until you turn them on in **Settings** → **Klaar** → **Experimental**: `[?]` for a question and `[I]` for an idea. Both stay out of your day like someday tasks, and you find them under their own status in a Klaar Table or column on a board. Anything else, like `[!]`, isn't a Klaar task, and Klaar leaves it alone. Learn more: [The Basics](https://i-am-fran.github.io/obsidian-klaar/docs.html#the-basics).
+Two more are experimental and off until you turn them on in **Settings** → **Klaar** → **Markers**: `[?]` for a question and `[I]` for an idea. Both stay out of your day like someday tasks, and you find them under their own status in a Klaar Table or column on a board. Anything else, like `[!]`, isn't a Klaar task, and Klaar leaves it alone. Learn more: [The Basics](https://i-am-fran.github.io/obsidian-klaar/docs.html#the-basics).
 
 ### 2. With journal notes
 
@@ -91,11 +91,15 @@ Other ways to install:
 
 ## Settings
 
-In **Settings** → **Klaar** you choose the **Journal notes folder** (`Daily` by default), which period types you use, a template for each kind of new note, the extra markers, your tags and colours, and how dates look. The documentation lists [every setting and its default](https://i-am-fran.github.io/obsidian-klaar/docs.html#settings).
+In **Settings** → **Klaar** you choose the journal notes **Folder** (`Daily` by default), which period types you use, a template and a folder format for each kind of new note (`YYYY/MM/YYYY-MM-DD` and the like, or copied from Daily notes or Periodic Notes), the extra markers, your tags and colours, and how dates look. The documentation lists [every setting and its default](https://i-am-fran.github.io/obsidian-klaar/docs.html#settings).
 
 ## Themes
 
-Klaar works with the default Obsidian theme and with Minimal, in light and dark mode. Most themes draw the same tick for every marker. Turn on **Settings** → **Klaar** → **Experimental** → **Checkbox icons**, and `[/]`, `[-]`, `[>]`, `[<]`, `[?]` and `[I]` each get their own icon. Leave it off if your theme already draws its own, like Minimal. I'll test and add support for more themes over time. If something looks off in yours, please [let me know](https://github.com/i-am-fran/obsidian-klaar/issues). With the Style Settings plugin you can also tune the tag pills and the date chip colours.
+Klaar works with the default Obsidian theme and with Minimal, in light and dark mode. Most themes draw the same tick for every marker. Turn on **Settings** → **Klaar** → **Appearance** → **Checkbox icons**, and `[/]`, `[-]`, `[>]`, `[<]`, `[?]` and `[I]` each get their own icon. Leave it off if your theme already draws its own, like Minimal. I'll test and add support for more themes over time. If something looks off in yours, please [let me know](https://github.com/i-am-fran/obsidian-klaar/issues). With the Style Settings plugin you can also tune the tag pills and the date chip colours.
+
+## Privacy
+
+Klaar reads the notes in your vault to find tasks, so it sees every note's path. It only changes a note when you ask it to (ticking, moving or sorting tasks, or creating a journal note), and it makes no network requests: nothing leaves your vault.
 
 ## Support
 
@@ -111,6 +115,7 @@ npm run dev     # watch build to main.js
 npm run build   # type-check and production build
 npm test        # vitest
 npm run lint    # eslint
+npm run format  # prettier
 ```
 
 Changes are listed in the [changelog](CHANGELOG.md).

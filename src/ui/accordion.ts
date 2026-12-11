@@ -29,7 +29,9 @@ export function renderAccordion(parent: HTMLElement, opts: AccordionOptions): { 
 	const { onTitleClick } = opts;
 	const split = onTitleClick !== undefined;
 	const head = split ? root.createDiv({ cls: 'klaar-acc-head is-split' }) : root.createEl('button', { cls: 'klaar-acc-head' });
-	const toggle = split ? head.createEl('button', { cls: 'klaar-acc-chevron clickable-icon' }) : head.createSpan({ cls: 'klaar-acc-chevron' });
+	const toggle = split
+		? head.createEl('button', { cls: 'klaar-acc-chevron clickable-icon' })
+		: head.createSpan({ cls: 'klaar-acc-chevron' });
 	setIcon(toggle, 'chevron-right');
 	if (onTitleClick) {
 		const title = head.createEl('a', { text: opts.title, cls: 'klaar-acc-title', attr: { href: '#' } });

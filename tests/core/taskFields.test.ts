@@ -35,7 +35,10 @@ describe('withoutTags', () => {
 });
 
 describe('headingAt', () => {
-	const hs = [{ line: 2, heading: 'Work' }, { line: 8, heading: 'Home' }];
+	const hs = [
+		{ line: 2, heading: 'Work' },
+		{ line: 8, heading: 'Home' },
+	];
 	test('null above every heading and on the heading line itself', () => {
 		expect(headingAt(hs, 1)).toBeNull();
 		expect(headingAt(hs, 2)).toBeNull();
@@ -45,4 +48,3 @@ describe('headingAt', () => {
 		expect(headingAt(hs, 9)).toBe('Home');
 	});
 });
-

@@ -1,6 +1,19 @@
-import { App, Notice, PluginSettingTab, type Setting, type TFile, type SettingDefinition, type SettingDefinitionItem, type SettingDefinitionList } from 'obsidian';
-import { cleanFolder } from './core/periodPaths';
-import type { EnabledPeriods, PeriodKind } from './core/periods';
+import {
+	type App,
+	Notice,
+	PluginSettingTab,
+	type Setting,
+	type TFile,
+	type SettingDefinition,
+	type SettingDefinitionItem,
+	type SettingDefinitionList,
+	type SettingDefinitionPage,
+} from 'obsidian';
+import { todayIso } from './core/dates';
+import { DEFAULT_NOTE_FORMATS, cleanFolder, formatProblem, importNoteSettings, type NoteFormats } from './core/periodPaths';
+import { periodOf, type EnabledPeriods, type PeriodKind } from './core/periods';
+import { formatDate, notePathFor, readNoteSources } from './obsidian/periodNotes';
+import { confirm } from './ui/confirmModal';
 import type { DateLabelStyle } from './core/dateLabels';
 import { DEFAULT_TAG_RULES, ROLE_LABELS, canMarkInProgress, type TagRole, type TagRule } from './core/tagRules';
 import type KlaarPlugin from './main';
@@ -36,6 +49,8 @@ export interface KlaarSettings {
 	moveTo: MovePosition;
 	/** Vault path of the template a new period note of each kind starts from; '' starts it empty. */
 	templates: Record<PeriodKind, string>;
+	/** Moment format of each kind's path below the journal folder (`YYYY/MM/YYYY-MM-DD`); its file name part is always the key. */
+	noteFormats: NoteFormats;
 }
 
 export type DoneStampStyle = 'muted' | 'hidden' | 'chip';
@@ -58,6 +73,7 @@ export const DEFAULT_SETTINGS: KlaarSettings = {
 	doneStamp: 'muted',
 	moveTo: 'end',
 	templates: { day: '', week: '', month: '', quarter: '', year: '' },
+	noteFormats: { ...DEFAULT_NOTE_FORMATS },
 };
 
 const PERIOD_TOGGLES: { kind: PeriodKind; name: string }[] = [
@@ -68,6 +84,8 @@ const PERIOD_TOGGLES: { kind: PeriodKind; name: string }[] = [
 	{ kind: 'year', name: 'Yearly' },
 ];
 
+const KIND_NAMES = Object.fromEntries(PERIOD_TOGGLES.map(({ kind, name }) => [kind, name])) as Record<PeriodKind, string>;
+
 /** Control keys for the period toggles: `periods.day`, `periods.week`... */
 const PERIOD_KEY = 'periods.';
 /** Control keys for the template pickers: `templates.day`, `templates.week`... */
@@ -77,11 +95,17 @@ const TAG_KEYS = new Set(['slashInProgress', 'nextMarker', 'somedayMarker', 'que
 /** Settings that only change how chips look (`saveDisplaySettings`). */
 const DISPLAY_KEYS = new Set(['dateLabels', 'doneStamp']);
 
+/** Other words people search for the markers by. */
+const MARKER_ALIASES = ['status', 'checkbox', 'task marker'];
+
 const FEEDBACK_URL = `mailto:iamfranrealm@icloud.com?subject=${encodeURIComponent('Klaar feedback')}`;
 const COFFEE_URL = 'https://www.buymeacoffee.com/iamfran';
 
 export class KlaarSettingTab extends PluginSettingTab {
-	constructor(app: App, private plugin: KlaarPlugin) {
+	constructor(
+		app: App,
+		private plugin: KlaarPlugin,
+	) {
 		super(app, plugin);
 	}
 
@@ -89,81 +113,98 @@ export class KlaarSettingTab extends PluginSettingTab {
 		return [
 			{
 				type: 'group',
+				heading: 'Journal notes',
 				items: [
 					{
-						name: 'Journal notes folder',
-						desc: 'Where your day, week, month, quarter and year notes live.',
+						name: 'Folder',
+						desc: 'Where your day, week, month, quarter and year notes live, in this folder or below it.',
+						aliases: ['journal notes folder', 'daily notes', 'periodic notes', 'path', 'location'],
 						control: { type: 'folder', key: 'periodFolder', placeholder: DEFAULT_SETTINGS.periodFolder, includeRoot: true },
 					},
+					...this.importRow(),
+					...PERIOD_TOGGLES.map(({ kind, name }) => this.periodPage(kind, name)),
+				],
+			},
+			{
+				type: 'group',
+				heading: 'Tasks',
+				items: [
 					{
 						name: 'Add done date',
 						desc: 'Add the date when you tick a task.',
+						aliases: ['done stamp', 'completion date'],
 						control: { type: 'toggle', key: 'stampDone' },
-					},
-					{
-						name: 'Mark in progress with [/]',
-						desc: 'Off: use a tag with the in progress role.',
-						control: { type: 'toggle', key: 'slashInProgress' },
-					},
-					{
-						name: 'Mark next with [>]',
-						desc: 'Tasks to pick up next.',
-						control: { type: 'toggle', key: 'nextMarker' },
-					},
-					{
-						name: 'Mark someday with [<]',
-						desc: 'Parked tasks, kept out of scheduled sections and the calendar.',
-						control: { type: 'toggle', key: 'somedayMarker' },
 					},
 					{
 						name: 'New and moved tasks go at',
 						desc: 'In the note a task is moved or added to. The top is below any frontmatter.',
+						aliases: ['position', 'top', 'bottom', 'end'],
 						control: { type: 'dropdown', key: 'moveTo', options: { end: 'The end of the note', start: 'The top of the note' } },
 					},
+					this.tagsPage(),
 				],
 			},
 			{
 				type: 'group',
-				heading: 'Dates',
+				heading: 'Markers',
 				items: [
 					{
-						name: 'Schedule labels',
-						desc: 'Hover shows the date as written.',
-						control: { type: 'dropdown', key: 'dateLabels', options: { friendly: 'Friendly (Fri 23 Oct)', key: 'Date as written (2026-10-23)' } },
+						name: 'In progress with [/]',
+						desc: 'Off: use a tag with the in progress role.',
+						aliases: MARKER_ALIASES,
+						control: { type: 'toggle', key: 'slashInProgress' },
 					},
 					{
-						name: 'Done date',
-						desc: 'Display only; the note keeps the date.',
-						control: { type: 'dropdown', key: 'doneStamp', options: { muted: 'Small and muted', chip: 'Chip', hidden: 'Hidden' } },
+						name: 'Next with [>]',
+						desc: 'Tasks to pick up next.',
+						aliases: MARKER_ALIASES,
+						control: { type: 'toggle', key: 'nextMarker' },
 					},
-				],
-			},
-			...this.tagSection(),
-			{
-				type: 'group',
-				heading: 'Period types',
-				items: [
-					...PERIOD_TOGGLES.flatMap(({ kind, name }) => this.periodRows(kind, name)),
-					{ name: 'Note templates', desc: 'A new journal note starts from its template, with {{title}}, {{date}} and {{date:FORMAT}} filled in.' },
-				],
-			},
-			{
-				type: 'group',
-				heading: 'Experimental',
-				items: [
+					{
+						name: 'Someday with [<]',
+						desc: 'Parked tasks, kept out of scheduled sections and the calendar.',
+						aliases: MARKER_ALIASES,
+						control: { type: 'toggle', key: 'somedayMarker' },
+					},
 					{
 						name: 'Questions with [?]',
-						desc: 'Questions to think about, kept out of scheduled sections and the calendar, with their own status and board column.',
+						desc: 'Experimental. Questions to think about, parked like someday, with their own status and board column.',
+						aliases: MARKER_ALIASES,
 						control: { type: 'toggle', key: 'questionMarker' },
 					},
 					{
 						name: 'Ideas with [I]',
-						desc: 'Ideas for later (capital I), kept out of scheduled sections and the calendar, with their own status and board column.',
+						desc: 'Experimental. Ideas for later (capital I), parked like someday, with their own status and board column.',
+						aliases: MARKER_ALIASES,
 						control: { type: 'toggle', key: 'ideaMarker' },
+					},
+				],
+			},
+			{
+				type: 'group',
+				heading: 'Appearance',
+				items: [
+					{
+						name: 'Schedule labels',
+						desc: 'Hover shows the date as written.',
+						aliases: ['dates', 'date chips'],
+						control: {
+							type: 'dropdown',
+							key: 'dateLabels',
+							options: { friendly: 'Friendly (Fri 23 Oct)', key: 'Date as written (2026-10-23)' },
+						},
+					},
+					{
+						name: 'Done date',
+						desc: 'Display only; the note keeps the date.',
+						aliases: ['done stamp', 'dates'],
+						visible: () => this.plugin.settings.stampDone,
+						control: { type: 'dropdown', key: 'doneStamp', options: { muted: 'Small and muted', chip: 'Chip', hidden: 'Hidden' } },
 					},
 					{
 						name: 'Checkbox icons',
-						desc: 'An icon for each marker on any theme. Leave off if your theme draws its own (Minimal, Things…).',
+						desc: 'Experimental. An icon for each marker on any theme. Leave off if your theme draws its own (Minimal, Things…).',
+						aliases: MARKER_ALIASES,
 						control: { type: 'toggle', key: 'checkboxIcons' },
 					},
 				],
@@ -183,7 +224,12 @@ export class KlaarSettingTab extends PluginSettingTab {
 						name: 'Buy me a coffee',
 						desc: 'Klaar is free. A coffee helps me keep working on it.',
 						render: (setting) => {
-							setting.addButton((button) => button.setButtonText('Buy me a coffee').setCta().onClick(() => window.open(COFFEE_URL)));
+							setting.addButton((button) =>
+								button
+									.setButtonText('Buy me a coffee')
+									.setCta()
+									.onClick(() => window.open(COFFEE_URL)),
+							);
 						},
 					},
 				],
@@ -191,26 +237,115 @@ export class KlaarSettingTab extends PluginSettingTab {
 		];
 	}
 
-	/** A period type's toggle, then its template picker while the type is on. The picker's own empty text says "No file selected". */
-	private periodRows(kind: PeriodKind, name: string): SettingDefinition[] {
-		const toggle: SettingDefinition = { name, control: { type: 'toggle', key: `${PERIOD_KEY}${kind}` } };
-		if (!this.plugin.settings.periods[kind]) return [toggle];
-		const template: SettingDefinition = {
-			name: `${name} note template`,
-			control: { type: 'file', key: `${TEMPLATE_KEY}${kind}`, filter: (file: TFile) => file.extension === 'md' },
+	/** A period type's page: its toggle, then its template and note format while it's on. The entry shows On/Off, and a warning for a format that can't work. */
+	private periodPage(kind: PeriodKind, name: string): SettingDefinitionPage {
+		const settings = this.plugin.settings;
+		const on = () => settings.periods[kind];
+		return {
+			type: 'page',
+			name,
+			displayValue: () => (on() ? 'On' : 'Off'),
+			status: () => (on() && formatProblem(kind, settings.noteFormats[kind], formatDate) ? 'warning' : null),
+			items: [
+				{
+					type: 'group',
+					items: [
+						{ name: `${name} notes`, control: { type: 'toggle', key: `${PERIOD_KEY}${kind}` } },
+						{
+							name: 'Template',
+							desc: 'A new note starts from it, with {{title}}, {{date}} and {{date:FORMAT}} filled in.',
+							visible: on,
+							control: { type: 'file', key: `${TEMPLATE_KEY}${kind}`, filter: (file: TFile) => file.extension === 'md' },
+						},
+						{ name: 'Format', searchable: false, visible: on, render: (setting) => this.renderFormatRow(setting, kind) },
+					],
+				},
+			],
 		};
-		return [toggle, template];
+	}
+
+	/** A format field whose description shows where today's note goes, or what's wrong with the format. */
+	private renderFormatRow(setting: Setting, kind: PeriodKind): void {
+		const settings = this.plugin.settings;
+		const describe = () => {
+			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
+			const desc = createFragment((f) => {
+				f.appendText(
+					'Folders for new notes, like YYYY/MM/YYYY-MM-DD. Text in [brackets] is kept as written; the file name is always the date as Klaar writes it.',
+				);
+				f.createEl('br');
+				f.createSpan({
+					text: problem ?? `Today's: ${notePathFor(settings, periodOf(kind, todayIso()).key)}`,
+					cls: problem ? 'mod-warning' : '',
+				});
+			});
+			setting.setDesc(desc);
+		};
+		setting.addText((text) =>
+			text
+				.setPlaceholder(DEFAULT_NOTE_FORMATS[kind])
+				.setValue(settings.noteFormats[kind] === DEFAULT_NOTE_FORMATS[kind] ? '' : settings.noteFormats[kind])
+				.onChange(async (value) => {
+					settings.noteFormats[kind] = value.trim() || DEFAULT_NOTE_FORMATS[kind];
+					describe();
+					await this.plugin.saveSettings();
+				}),
+		);
+		describe();
+	}
+
+	/** "Use Daily notes settings" (or Periodic Notes'), when one of them is on. */
+	private importRow(): SettingDefinition[] {
+		const found = readNoteSources(this.app);
+		if (!found) return [];
+		return [
+			{
+				name: `Use ${found.from} settings`,
+				desc: `Copy the folder, note formats and templates from ${found.from}.`,
+				searchable: false,
+				render: (setting) => {
+					setting.addButton((button) => button.setButtonText('Copy').onClick(() => void this.importFrom(found.from, found.sources)));
+				},
+			},
+		];
+	}
+
+	private async importFrom(from: string, sources: Parameters<typeof importNoteSettings>[0]): Promise<void> {
+		const imported = importNoteSettings(sources);
+		if (!imported) return;
+		const kinds = Object.keys(imported.formats) as PeriodKind[];
+		const formats = kinds.map((kind) => `${KIND_NAMES[kind].toLowerCase()} ${imported.formats[kind] ?? ''}`).join(', ');
+		const message = `The journal notes folder becomes "${imported.folder || '/'}", with note formats ${formats}. Existing notes stay where they are.`;
+		const yes = await confirm(this.app, { title: `Use ${from} settings?`, message, action: 'Copy' });
+		if (!yes) return;
+
+		const settings = this.plugin.settings;
+		settings.periodFolder = imported.folder;
+		Object.assign(settings.noteFormats, imported.formats);
+		Object.assign(settings.templates, imported.templates);
+		await this.plugin.saveSettings();
+		this.plugin.rebuildIndex();
+		this.update();
+
+		const problems = kinds.flatMap((kind) => {
+			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
+			return problem ? [`${KIND_NAMES[kind]}: ${problem}`] : [];
+		});
+		new Notice(
+			problems.length === 0
+				? `Copied ${from} settings.`
+				: `Copied ${from} settings. Klaar names notes its own way:\n${problems.join('\n')}`,
+		);
 	}
 
 	/**
-	 * Tags: one row per tag (name, role, colour) with Obsidian's own add and delete buttons, then what tags do. The
-	 * explanation is its own row because a list has no description of its own.
+	 * Tags: a page with one row per tag (name, role, colour) and Obsidian's own add and delete buttons. The entry says
+	 * what tags do (a list has no description of its own) and how many there are.
 	 */
-	private tagSection(): SettingDefinitionItem[] {
+	private tagsPage(): SettingDefinitionPage {
 		const tags = this.plugin.settings.tags;
 		const list: SettingDefinitionList = {
 			type: 'list',
-			heading: 'Tags',
 			emptyState: 'No tags yet.',
 			addItem: {
 				name: 'Add tag',
@@ -231,13 +366,13 @@ export class KlaarSettingTab extends PluginSettingTab {
 				render: (setting) => this.renderTagRow(setting, rule),
 			})),
 		};
-		return [
-			list,
-			{
-				type: 'group',
-				items: [{ name: 'Coloured tags', desc: 'Listed tags are coloured everywhere. A role sets priority or in progress. Any tag can be a board column (Configure view).' }],
-			},
-		];
+		return {
+			type: 'page',
+			name: 'Tags',
+			desc: 'Listed tags are coloured everywhere. A role sets priority or in progress. Any tag can be a board column (Configure view).',
+			displayValue: () => (tags.length === 1 ? '1 tag' : `${tags.length} tags`),
+			items: [list],
+		};
 	}
 
 	private renderTagRow(setting: Setting, rule: TagRule): void {
@@ -286,15 +421,16 @@ export class KlaarSettingTab extends PluginSettingTab {
 
 		if (TAG_KEYS.has(key)) {
 			await this.plugin.saveTagSettings();
-			if (key === 'slashInProgress' && !canMarkInProgress(settings.tags, settings.slashInProgress)) new Notice('To mark tasks in progress, add a tag below and set its role to in progress.');
+			if (key === 'slashInProgress' && !canMarkInProgress(settings.tags, settings.slashInProgress))
+				new Notice('To mark tasks in progress, add a tag under tags and set its role to in progress.');
 		} else if (DISPLAY_KEYS.has(key)) {
 			await this.plugin.saveDisplaySettings();
 		} else {
 			await this.plugin.saveSettings();
 			if (key === 'checkboxIcons') this.plugin.applyCheckboxIcons();
 			if (key === 'periodFolder' || key.startsWith(PERIOD_KEY)) this.plugin.rebuildIndex();
-			// The Templates group lists only the period types in use.
-			if (key.startsWith(PERIOD_KEY)) this.update();
+			// A period page shows its template and format only while the type is on.
+			if (key.startsWith(PERIOD_KEY) || key === 'stampDone') this.update();
 		}
 	}
 }

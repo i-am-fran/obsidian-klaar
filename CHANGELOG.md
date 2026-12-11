@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.3
+
+- **Journal notes in subfolders.** Each period type now has a note format, like `YYYY/MM/YYYY-MM-DD` for `Daily/2026/12/2026-12-11.md`. File names stay the same, so your links keep working, and existing notes are still found.
+- **Copy your Daily notes or Periodic Notes settings** with one button.
+- **Tidier settings**, grouped into Journal notes, Tasks, Markers and Appearance, with a page for each period type and for tags.
+
 ## 2026.12.2
 
 - Various mobile improvements and fixes.

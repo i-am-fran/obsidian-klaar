@@ -85,7 +85,15 @@ describe('linkKind', () => {
 		expect(linkKind('My%20Note.md#h')).toBe('internal');
 	});
 	test('any other scheme is not a link', () => {
-		for (const url of ['javascript:alert%281%29', 'JavaScript:x', 'data:text/html,x', 'file:///etc/passwd', 'vbscript:x', '%6Aavascript:x', 'java%73cript:x']) {
+		for (const url of [
+			'javascript:alert%281%29',
+			'JavaScript:x',
+			'data:text/html,x',
+			'file:///etc/passwd',
+			'vbscript:x',
+			'%6Aavascript:x',
+			'java%73cript:x',
+		]) {
 			expect(linkKind(url)).toBe('blocked');
 		}
 	});

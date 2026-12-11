@@ -1,11 +1,47 @@
 import { describe, expect, test } from 'vitest';
-import { DEFAULT_TABLE_STATE, filterTasks, groupTasks, legacyKeysToSave, matchesSearch, matchesStatus, matchesTag, matchesWhen, readColumns, readTableState, sortTasks, statusFilters, taskTags } from '../../src/core/taskTable';
+import {
+	DEFAULT_TABLE_STATE,
+	filterTasks,
+	groupTasks,
+	legacyKeysToSave,
+	matchesSearch,
+	matchesStatus,
+	matchesTag,
+	matchesWhen,
+	readColumns,
+	readTableState,
+	sortTasks,
+	statusFilters,
+	taskTags,
+	type StatusFilter,
+	type TableState,
+	type WhenFilter,
+} from '../../src/core/taskTable';
 import { ALL_MARKERS } from '../../src/core/taskLine';
-import type { StatusFilter, TableState, WhenFilter } from '../../src/core/taskTable';
 import type { TaskRef } from '../../src/core/tasks';
 
 function task(text: string, scheduleKey: string | null, extra: Partial<TaskRef> = {}): TaskRef {
-	return { path: 'Other.md', line: 0, raw: `- [ ] ${text}`, checked: false, cancelled: false, someday: false, question: false, idea: false, next: false, text, scheduleKey, explicit: true, doneDate: null, inProgress: false, priority: 0, tags: [], heading: null, parent: null, ...extra };
+	return {
+		path: 'Other.md',
+		line: 0,
+		raw: `- [ ] ${text}`,
+		checked: false,
+		cancelled: false,
+		someday: false,
+		question: false,
+		idea: false,
+		next: false,
+		text,
+		scheduleKey,
+		explicit: true,
+		doneDate: null,
+		inProgress: false,
+		priority: 0,
+		tags: [],
+		heading: null,
+		parent: null,
+		...extra,
+	};
 }
 
 const today = '2026-10-21';
@@ -14,7 +50,7 @@ const done = task('done', '2026-10-21', { checked: true });
 const cancelled = task('cancelled', '2026-10-21', { cancelled: true });
 
 describe('matchesStatus', () => {
-	const run = (s: StatusFilter) => [open, done, cancelled].filter(t => matchesStatus(t, s)).map(t => t.text);
+	const run = (s: StatusFilter) => [open, done, cancelled].filter((t) => matchesStatus(t, s)).map((t) => t.text);
 	test('open excludes done and cancelled', () => expect(run('open')).toEqual(['open']));
 	test('done is checked only', () => expect(run('done')).toEqual(['done']));
 	test('cancelled is cancelled only', () => expect(run('cancelled')).toEqual(['cancelled']));
@@ -22,16 +58,16 @@ describe('matchesStatus', () => {
 	test('someday is its own status, out of open', () => {
 		const someday = task('someday', null, { someday: true });
 		const next = task('next', null, { next: true });
-		expect([someday, next].filter(t => matchesStatus(t, 'open')).map(t => t.text)).toEqual(['next']);
-		expect([someday, next].filter(t => matchesStatus(t, 'someday')).map(t => t.text)).toEqual(['someday']);
+		expect([someday, next].filter((t) => matchesStatus(t, 'open')).map((t) => t.text)).toEqual(['next']);
+		expect([someday, next].filter((t) => matchesStatus(t, 'someday')).map((t) => t.text)).toEqual(['someday']);
 	});
 	test('questions and ideas are their own statuses, out of open', () => {
 		const question = task('question', null, { question: true });
 		const idea = task('idea', null, { idea: true });
 		const all = [question, idea, open];
-		expect(all.filter(t => matchesStatus(t, 'open')).map(t => t.text)).toEqual(['open']);
-		expect(all.filter(t => matchesStatus(t, 'questions')).map(t => t.text)).toEqual(['question']);
-		expect(all.filter(t => matchesStatus(t, 'ideas')).map(t => t.text)).toEqual(['idea']);
+		expect(all.filter((t) => matchesStatus(t, 'open')).map((t) => t.text)).toEqual(['open']);
+		expect(all.filter((t) => matchesStatus(t, 'questions')).map((t) => t.text)).toEqual(['question']);
+		expect(all.filter((t) => matchesStatus(t, 'ideas')).map((t) => t.text)).toEqual(['idea']);
 	});
 	test('status choices leave out the markers that are off', () => {
 		expect(statusFilters(ALL_MARKERS)).toEqual(['open', 'done', 'someday', 'questions', 'ideas', 'cancelled', 'all']);
@@ -66,10 +102,19 @@ describe('matchesWhen', () => {
 });
 
 describe('readTableState', () => {
-	const read = (cfg: Record<string, unknown>) => readTableState(k => cfg[k]);
+	const read = (cfg: Record<string, unknown>) => readTableState((k) => cfg[k]);
 	test('nothing saved gives the defaults', () => {
 		expect(read({})).toEqual(DEFAULT_TABLE_STATE);
-		expect(DEFAULT_TABLE_STATE).toEqual({ status: 'open', when: 'any', marker: 'any', sort: 'date', reverse: false, group: 'date', subtasks: true, tag: 'any' });
+		expect(DEFAULT_TABLE_STATE).toEqual({
+			status: 'open',
+			when: 'any',
+			marker: 'any',
+			sort: 'date',
+			reverse: false,
+			group: 'date',
+			subtasks: true,
+			tag: 'any',
+		});
 	});
 	test('old date filter becomes Open + When; marker is read as-is', () => {
 		expect(read({ filter: 'this-week', marker: 'priority' })).toMatchObject({ status: 'open', when: 'this-week', marker: 'priority' });
@@ -85,7 +130,12 @@ describe('readTableState', () => {
 		expect(read({ status: 'bogus', sort: 7, reverse: 'yes', group: 'x' })).toEqual(DEFAULT_TABLE_STATE);
 	});
 	test('saved values are read', () => {
-		expect(read({ klaarReverse: true, klaarSort: 'note', klaarGroup: 'none', klaarSubtasks: false })).toMatchObject({ reverse: true, sort: 'note', group: 'none', subtasks: false });
+		expect(read({ klaarReverse: true, klaarSort: 'note', klaarGroup: 'none', klaarSubtasks: false })).toMatchObject({
+			reverse: true,
+			sort: 'note',
+			group: 'none',
+			subtasks: false,
+		});
 	});
 	test("Bases' own sort list is not read as the Klaar sort", () => {
 		expect(read({ sort: 'note', klaarSort: 'task' }).sort).toBe('task');
@@ -94,7 +144,7 @@ describe('readTableState', () => {
 });
 
 describe('legacyKeysToSave', () => {
-	const save = (cfg: Record<string, unknown>) => legacyKeysToSave(k => cfg[k]);
+	const save = (cfg: Record<string, unknown>) => legacyKeysToSave((k) => cfg[k]);
 	test('an old view gets its filter and marker saved under the new keys', () => {
 		expect(save({ filter: 'done', marker: 'priority' })).toEqual({ klaarStatus: 'done', klaarWhen: 'any', klaarMarker: 'priority' });
 	});
@@ -108,12 +158,17 @@ describe('legacyKeysToSave', () => {
 });
 
 describe('readColumns', () => {
-	const read = (cfg: Record<string, unknown>) => readColumns(k => cfg[k]);
+	const read = (cfg: Record<string, unknown>) => readColumns((k) => cfg[k]);
 	test('nothing saved shows no optional columns', () => {
 		expect(read({})).toEqual({ status: false, priority: false, tags: false, heading: false });
 	});
 	test('saved toggles are read', () => {
-		expect(read({ klaarColPriority: true, klaarColHeading: true, klaarColTags: false })).toEqual({ status: false, priority: true, tags: false, heading: true });
+		expect(read({ klaarColPriority: true, klaarColHeading: true, klaarColTags: false })).toEqual({
+			status: false,
+			priority: true,
+			tags: false,
+			heading: true,
+		});
 	});
 	test('values that are not booleans count as off', () => {
 		expect(read({ klaarColStatus: 'yes', klaarColTags: 1 })).toEqual({ status: false, priority: false, tags: false, heading: false });
@@ -131,7 +186,7 @@ describe('matchesSearch', () => {
 
 describe('sortTasks', () => {
 	const name = (path: string) => path.replace(/\.md$/, '');
-	const texts = (ts: TaskRef[]) => ts.map(t => t.text);
+	const texts = (ts: TaskRef[]) => ts.map((t) => t.text);
 	const d19plain = task('d19plain', '2026-10-19');
 	const d19top = task('d19top', '2026-10-19', { priority: 3 });
 	const d19low = task('d19low', '2026-10-19', { priority: 1 });
@@ -147,17 +202,34 @@ describe('sortTasks', () => {
 		expect(texts(sortTasks(tasks, 'date', true, name))).toEqual(['w43', 'd19top', 'd19low', 'd19prog', 'd19plain', 'none']);
 	});
 	test('date: by deadline, so a day comes before its week, month, quarter and year', () => {
-		const mixed = [task('year', '2026'), task('q4', '2026-Q4'), task('nov', '2026-11'), task('today', '2026-11-02'), task('w45', '2026-W45'), task('fri', '2026-11-06')];
+		const mixed = [
+			task('year', '2026'),
+			task('q4', '2026-Q4'),
+			task('nov', '2026-11'),
+			task('today', '2026-11-02'),
+			task('w45', '2026-W45'),
+			task('fri', '2026-11-06'),
+		];
 		expect(texts(sortTasks(mixed, 'date', false, name))).toEqual(['today', 'fri', 'w45', 'nov', 'q4', 'year']);
 		expect(texts(sortTasks(mixed, 'date', true, name))).toEqual(['year', 'q4', 'nov', 'w45', 'fri', 'today']);
 	});
 	test('priority: highest first, ties by date', () => {
-		const p = [task('a', null, { priority: 2 }), task('b', '2026-10-19'), task('c', '2026-10-20', { priority: 3 }), task('d', '2026-10-19', { inProgress: true }), task('e', null)];
+		const p = [
+			task('a', null, { priority: 2 }),
+			task('b', '2026-10-19'),
+			task('c', '2026-10-20', { priority: 3 }),
+			task('d', '2026-10-19', { inProgress: true }),
+			task('e', null),
+		];
 		expect(texts(sortTasks(p, 'priority', false, name))).toEqual(['c', 'a', 'd', 'b', 'e']);
 		expect(texts(sortTasks(p, 'priority', true, name))).toEqual(['b', 'e', 'd', 'a', 'c']);
 	});
 	test('note: A to Z ignoring case, ties by date', () => {
-		const n = [task('x', '2026-10-20', { path: 'beta.md' }), task('y', '2026-10-19', { path: 'Alpha.md' }), task('z', '2026-10-19', { path: 'beta.md' })];
+		const n = [
+			task('x', '2026-10-20', { path: 'beta.md' }),
+			task('y', '2026-10-19', { path: 'Alpha.md' }),
+			task('z', '2026-10-19', { path: 'beta.md' }),
+		];
 		expect(texts(sortTasks(n, 'note', false, name))).toEqual(['y', 'z', 'x']);
 	});
 	test('task: A to Z by text', () => {
@@ -174,7 +246,7 @@ describe('sortTasks', () => {
 describe('groupTasks', () => {
 	const name = (path: string) => path.replace(/\.md$/, '');
 	const state = (s: Partial<TableState>): TableState => ({ ...DEFAULT_TABLE_STATE, ...s });
-	const labels = (tasks: TaskRef[], s: Partial<TableState>) => groupTasks(tasks, state(s), name).map(g => g.label);
+	const labels = (tasks: TaskRef[], s: Partial<TableState>) => groupTasks(tasks, state(s), name).map((g) => g.label);
 	const dated = [task('none', null), task('w43', '2026-W43'), task('d19', '2026-10-19')];
 
 	test('by date: oldest first, Undated last', () => {
@@ -189,29 +261,39 @@ describe('groupTasks', () => {
 	test('by note: note names A to Z', () => {
 		expect(labels([task('a', null, { path: 'b.md' }), task('b', null, { path: 'A.md' })], { group: 'note' })).toEqual(['A', 'b']);
 	});
-	const marked = [task('plain', null), task('prog', null, { inProgress: true }), task('one', null, { priority: 1 }), task('three', null, { priority: 3 })];
+	const marked = [
+		task('plain', null),
+		task('prog', null, { inProgress: true }),
+		task('one', null, { priority: 1 }),
+		task('three', null, { priority: 3 }),
+	];
 	test('by priority: only non-empty groups, in-progress goes to No priority', () => {
 		const g = groupTasks(marked, state({ group: 'priority' }), name);
-		expect(g.map(x => [x.label, x.tasks.map(t => t.text)])).toEqual([['High', ['three']], ['Low', ['one']], ['No priority', ['prog', 'plain']]]);
+		expect(g.map((x) => [x.label, x.tasks.map((t) => t.text)])).toEqual([
+			['High', ['three']],
+			['Low', ['one']],
+			['No priority', ['prog', 'plain']],
+		]);
 	});
 	test('by priority with priority sort reversed: No priority stays last', () => {
 		expect(labels(marked, { group: 'priority', sort: 'priority', reverse: true })).toEqual(['Low', 'High', 'No priority']);
 	});
 	test('none: one unlabelled group, or nothing when empty', () => {
 		const g = groupTasks(dated, state({ group: 'none' }), name);
-		expect(g.map(x => [x.label, x.tasks.map(t => t.text)])).toEqual([['', ['d19', 'w43', 'none']]]);
+		expect(g.map((x) => [x.label, x.tasks.map((t) => t.text)])).toEqual([['', ['d19', 'w43', 'none']]]);
 		expect(groupTasks([], state({ group: 'none' }), name)).toEqual([]);
 	});
 	test('rows inside a group follow the sort', () => {
 		const g = groupTasks([task('a', '2026-10-19'), task('b', '2026-10-19', { priority: 2 })], state({ group: 'date' }), name);
-		expect(g[0]?.tasks.map(t => t.text)).toEqual(['b', 'a']);
+		expect(g[0]?.tasks.map((t) => t.text)).toEqual(['b', 'a']);
 	});
 });
 
 describe('filterTasks subtasks', () => {
 	const parent = task('parent', null);
 	const child = task('child', null, { parent: 0 });
-	const run = (subtasks: boolean) => filterTasks([parent, child], { ...DEFAULT_TABLE_STATE, subtasks }, '', today, () => 'Other').map(t => t.text);
+	const run = (subtasks: boolean) =>
+		filterTasks([parent, child], { ...DEFAULT_TABLE_STATE, subtasks }, '', today, () => 'Other').map((t) => t.text);
 	test('shown by default', () => expect(run(true)).toEqual(['parent', 'child']));
 	test('hidden when switched off', () => expect(run(false)).toEqual(['parent']));
 });
@@ -221,18 +303,20 @@ describe('tag filter', () => {
 	const nested = task('review', null, { tags: ['#claude/review'] });
 	const other = task('other', null, { tags: ['#claudette'] });
 	const plain = task('plain', null);
-	test('any tag keeps everything', () => expect([claude, plain].filter(t => matchesTag(t, 'any'))).toHaveLength(2));
+	test('any tag keeps everything', () => expect([claude, plain].filter((t) => matchesTag(t, 'any'))).toHaveLength(2));
 	test('matches the tag and its nested tags, ignoring case', () => {
-		expect([claude, nested, other, plain].filter(t => matchesTag(t, '#claude')).map(t => t.text)).toEqual(['ask', 'review']);
+		expect([claude, nested, other, plain].filter((t) => matchesTag(t, '#claude')).map((t) => t.text)).toEqual(['ask', 'review']);
 	});
 	test('a nested tag does not match its parent', () => expect(matchesTag(claude, '#claude/review')).toBe(false));
 	test('filterTasks applies it', () => {
-		expect(filterTasks([claude, plain], { ...DEFAULT_TABLE_STATE, status: 'all', tag: '#claude' }, '', today, () => 'Other').map(t => t.text)).toEqual(['ask']);
+		expect(
+			filterTasks([claude, plain], { ...DEFAULT_TABLE_STATE, status: 'all', tag: '#claude' }, '', today, () => 'Other').map((t) => t.text),
+		).toEqual(['ask']);
 	});
 	test('readTableState reads a saved tag; anything else is any', () => {
-		expect(readTableState(k => (k === 'klaarTag' ? '#claude' : undefined)).tag).toBe('#claude');
-		expect(readTableState(k => (k === 'klaarTag' ? 'claude' : undefined)).tag).toBe('any');
-		expect(readTableState(k => (k === 'klaarTag' ? 3 : undefined)).tag).toBe('any');
+		expect(readTableState((k) => (k === 'klaarTag' ? '#claude' : undefined)).tag).toBe('#claude');
+		expect(readTableState((k) => (k === 'klaarTag' ? 'claude' : undefined)).tag).toBe('any');
+		expect(readTableState((k) => (k === 'klaarTag' ? 3 : undefined)).tag).toBe('any');
 	});
 });
 
@@ -250,10 +334,11 @@ describe('groupTasks by tag', () => {
 	const none = task('none', null);
 	const groups = groupTasks([none, one, both], { ...DEFAULT_TABLE_STATE, group: 'tag' }, () => 'Other');
 	test('one group per tag, alphabetical, untagged last', () => {
-		expect(groups.map(g => g.label)).toEqual(['#bugs', '#claude', 'No tag']);
+		expect(groups.map((g) => g.label)).toEqual(['#bugs', '#claude', 'No tag']);
 	});
 	test('a task with two tags is in both groups; case is ignored', () => {
-		expect(groups.map(g => g.tasks.map(t => t.text))).toEqual([['both'], ['one', 'both'], ['none']]);
+		expect(groups.map((g) => g.tasks.map((t) => t.text))).toEqual([['both'], ['one', 'both'], ['none']]);
 	});
-	test('readTableState accepts the tag group', () => expect(readTableState(k => (k === 'klaarGroup' ? 'tag' : undefined)).group).toBe('tag'));
+	test('readTableState accepts the tag group', () =>
+		expect(readTableState((k) => (k === 'klaarGroup' ? 'tag' : undefined)).group).toBe('tag'));
 });

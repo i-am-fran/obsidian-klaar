@@ -3,7 +3,27 @@ import { parentOf, parentLabel, subtaskProgress } from '../../src/core/subtasks'
 import type { TaskRef } from '../../src/core/tasks';
 
 function task(line: number, text: string, extra: Partial<TaskRef> = {}): TaskRef {
-	return { path: 'a.md', line, raw: `- [ ] ${text}`, checked: false, cancelled: false, someday: false, question: false, idea: false, next: false, text, scheduleKey: null, explicit: false, doneDate: null, inProgress: false, priority: 0, tags: [], heading: null, parent: null, ...extra };
+	return {
+		path: 'a.md',
+		line,
+		raw: `- [ ] ${text}`,
+		checked: false,
+		cancelled: false,
+		someday: false,
+		question: false,
+		idea: false,
+		next: false,
+		text,
+		scheduleKey: null,
+		explicit: false,
+		doneDate: null,
+		inProgress: false,
+		priority: 0,
+		tags: [],
+		heading: null,
+		parent: null,
+		...extra,
+	};
 }
 
 describe('parentOf', () => {

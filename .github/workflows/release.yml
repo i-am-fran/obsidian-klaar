@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   release:
+    # A manual run from another branch must not publish that branch.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,11 +29,17 @@ jobs:
         run: |
           version=$(node -p "require('./manifest.json').version")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if git ls-remote --exit-code --tags origin "refs/tags/$version" > /dev/null; then
+          # ls-remote exits 2 when the tag is missing; any other failure (network, auth) stops the release.
+          status=0
+          git ls-remote --exit-code --tags origin "refs/tags/$version" > /dev/null || status=$?
+          if [ "$status" -eq 0 ]; then
             echo "Tag $version already exists: nothing to release."
             echo "release=false" >> "$GITHUB_OUTPUT"
-          else
+          elif [ "$status" -eq 2 ]; then
             echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Couldn't check for tag $version (git ls-remote exited $status)." >&2
+            exit 1
           fi
       - name: Release notes from the CHANGELOG
         if: steps.version.outputs.release == 'true'

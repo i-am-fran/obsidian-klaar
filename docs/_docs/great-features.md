@@ -85,7 +85,7 @@ A tag like `#waiting` or `#blocked` can have its own column on a board by status
 
 To add a tag column:
 
-1. In **Settings** → **Klaar** → **Tags**, add the tag with the Label role.
+1. In **Settings** → **Klaar** → **Tasks** → **Tags**, add the tag with the Label role.
 2. On the board, open **Configure view** → **Tag columns**.
 3. Turn on the tag.
 
@@ -141,7 +141,7 @@ Tasks move or get a new link by the same rule as the ⋯ menu. On a phone the re
 
 ### Choose which periods you use {#period-types}
 
-Not everyone plans by quarter. Daily, weekly, monthly and yearly notes are on to start with, and quarterly is off. Turn any of them on or off in **Settings** → **Klaar** → **Period types**.
+Not everyone plans by quarter. Daily, weekly, monthly and yearly notes are on to start with, and quarterly is off. Turn any of them on or off in **Settings** → **Klaar** → **Journal notes**: each type has its own page, and the list shows which are on.
 
 A period type that's off disappears from the scheduled sections, the calendar, the date picker and the review. With weekly off, a day note shows "Scheduled this month" instead.
 
@@ -151,8 +151,8 @@ Each period type can have its own template, so every new week note can start wit
 
 To pick a template:
 
-1. Open **Settings** → **Klaar** → **Period types**.
-2. Under the period type's toggle, choose a note from your vault.
+1. Open **Settings** → **Klaar** → **Journal notes**, then the period type.
+2. Under **Template**, choose a note from your vault.
 
 Whenever Klaar creates a note of that kind (from the calendar, when you send a task to a new week, or when you add a task from a base), the note starts with the template's text. Notes that already exist are never changed. If the template has been moved or deleted, Klaar creates the note empty and tells you.
 
@@ -185,7 +185,7 @@ Some lines aren't tasks yet: a question to think about, an idea for later. Klaar
 
 To turn on questions and ideas:
 
-1. Open **Settings** → **Klaar** → **Experimental**.
+1. Open **Settings** → **Klaar** → **Markers**.
 2. Turn on **Questions with [?]**, **Ideas with [I]**, or both.
 
 Write `- [?]` for a question and `- [I]` (capital I) for an idea. Like someday tasks, they stay out of the scheduled sections, Overdue, the calendar and the open-task filters. A Klaar Table finds them under **Status** → **Questions** or **Ideas**, and a status board gives each its own column. Tick one when it's answered or done with, and it becomes an ordinary done task.

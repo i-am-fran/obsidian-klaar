@@ -1,5 +1,17 @@
 import { describe, expect, test } from 'vitest';
-import { DEFAULT_TAG_RULES, canMarkInProgress, normaliseTagRules, cyclePriorityTag, meaningOf, priorityLevels, ruleFor, setInProgress, setPriorityTag, toggleInProgress, type TagRule } from '../../src/core/tagRules';
+import {
+	DEFAULT_TAG_RULES,
+	canMarkInProgress,
+	normaliseTagRules,
+	cyclePriorityTag,
+	meaningOf,
+	priorityLevels,
+	ruleFor,
+	setInProgress,
+	setPriorityTag,
+	toggleInProgress,
+	type TagRule,
+} from '../../src/core/tagRules';
 
 const IN_PROGRESS: TagRule = { tag: 'in-progress', color: '#30a46c', role: 'in-progress' };
 const rules: TagRule[] = [...DEFAULT_TAG_RULES, IN_PROGRESS];
@@ -140,7 +152,13 @@ describe('setPriorityTag', () => {
 		expect(setPriorityTag('- [ ] Fix #p2 >[[2026-10-20]]', 0, rules)).toBe('- [ ] Fix >[[2026-10-20]]');
 	});
 	test('no rule for the level: unchanged', () => {
-		expect(setPriorityTag('- [ ] Fix', 3, rules.filter((r) => r.role !== 'priority-high'))).toBe('- [ ] Fix');
+		expect(
+			setPriorityTag(
+				'- [ ] Fix',
+				3,
+				rules.filter((r) => r.role !== 'priority-high'),
+			),
+		).toBe('- [ ] Fix');
 	});
 });
 

@@ -13,7 +13,8 @@ const flashField = StateField.define<DecorationSet>({
 		decos = decos.map(tr.changes);
 		for (const effect of tr.effects) {
 			if (!effect.is(flashLineEffect)) continue;
-			decos = effect.value === null ? Decoration.none : Decoration.set([Decoration.line({ class: 'klaar-flash-line' }).range(effect.value)]);
+			decos =
+				effect.value === null ? Decoration.none : Decoration.set([Decoration.line({ class: 'klaar-flash-line' }).range(effect.value)]);
 		}
 		return decos;
 	},

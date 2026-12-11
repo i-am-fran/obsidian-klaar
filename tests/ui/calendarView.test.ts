@@ -7,7 +7,17 @@ vi.mock('obsidian', () => {
 	class Component {}
 	class View extends Component {}
 	class ItemView extends View {}
-	return { Component, View, ItemView, Notice: class {}, Modal: class {}, Setting: class {}, TFile: class {}, debounce: () => () => {}, normalizePath: (p: string) => p };
+	return {
+		Component,
+		View,
+		ItemView,
+		Notice: class {},
+		Modal: class {},
+		Setting: class {},
+		TFile: class {},
+		debounce: () => () => {},
+		normalizePath: (p: string) => p,
+	};
 });
 
 describe('CalendarView', () => {

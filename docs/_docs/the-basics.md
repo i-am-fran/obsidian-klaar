@@ -96,7 +96,7 @@ Besides open and done, Klaar understands a few more markers. Each one is a singl
 
 **Next** is an open task you want to pick up next; it gets its own column on the board. **Someday** parks a task: it leaves the scheduled sections, the calendar and the open-task filters until you bring it back. To switch a task quickly, use **Toggle in progress**, **Toggle next** or **Toggle someday** from the command palette.
 
-You can turn off **Mark in progress with [/]**, **Mark next with [>]** or **Mark someday with [<]** in **Settings** → **Klaar**. Klaar then leaves those lines alone. Questions and ideas are off until you turn them on; see [Park questions and ideas](#questions-ideas).
+You can turn off **In progress with [/]**, **Next with [>]** or **Someday with [<]** in **Settings** → **Klaar** → **Markers**. Klaar then leaves those lines alone. Questions and ideas are off until you turn them on; see [Park questions and ideas](#questions-ideas).
 
 Any other marker, like `[!]` or a lower-case `[i]`, isn't a Klaar task, and Klaar leaves the line alone.
 
@@ -110,7 +110,7 @@ Klaar doesn't delete tasks. Every change it makes is a small rewrite of one line
 
 ### Set a priority with tags {#tags}
 
-Tags listed in **Settings** → **Klaar** → **Tags** become coloured pills in the editor, in reading mode and in Klaar's own views. Each listed tag has a colour and a role. Klaar starts with these:
+Tags listed in **Settings** → **Klaar** → **Tasks** → **Tags** become coloured pills in the editor, in reading mode and in Klaar's own views. Each listed tag has a colour and a role. Klaar starts with these:
 
 | Tag | Colour | Role |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ To change a task's priority quickly, use **Cycle priority**: it steps `#p3` → 
 
 Journal notes are your day, week, month, quarter and year notes. When you open one, Klaar shows the tasks planned for it above your own text. The plans cascade: a week note shows the month around it and each day inside it, so the bigger plans are there every time you plan.
 
-Each note is named after its period and lives in your journal notes folder: `Daily/2026-10-23.md`, `Daily/2026-W43.md`, `Daily/2026-10.md`, `Daily/2026-Q4.md` and `Daily/2026.md`. When you open one that doesn't exist yet, Klaar asks before creating it.
+Each note is named after its period and lives in your journal notes folder: `Daily/2026-10-23.md`, `Daily/2026-W43.md`, `Daily/2026-10.md`, `Daily/2026-Q4.md` and `Daily/2026.md`, or in subfolders such as `Daily/2026/10/2026-10-23.md` if you set a note format. When you open one that doesn't exist yet, Klaar asks before creating it.
 
 A journal note shows:
 

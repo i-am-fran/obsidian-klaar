@@ -1,0 +1,10 @@
+main.js
+package-lock.json
+docs/
+.claude/
+.delta/
+.nova/
+.superpowers/
+brag-output/
+test-vaults/
+INTRO.md

@@ -1,10 +1,14 @@
-import { App, SuggestModal } from 'obsidian';
+import { type App, SuggestModal } from 'obsidian';
 import { matchDateOptions, type DateOption } from '../core/dateOptions';
 import { todayIso } from '../core/dates';
 import type { EnabledPeriods } from '../core/periods';
 
 class ScheduleModal extends SuggestModal<DateOption> {
-	constructor(app: App, private readonly enabled: EnabledPeriods, private readonly onPick: (key: string) => void) {
+	constructor(
+		app: App,
+		private readonly enabled: EnabledPeriods,
+		private readonly onPick: (key: string) => void,
+	) {
 		super(app);
 		this.setPlaceholder('Schedule task for…');
 	}
