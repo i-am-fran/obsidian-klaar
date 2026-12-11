@@ -81,7 +81,10 @@ export function setPriorityTag(line: string, level: Priority, rules: TagRule[]):
 	if (present.length === 0 && !target) return line;
 	// Already at the level (through any of its tags): leave the line as written.
 	if (target && present.length === 1 && ruleFor(present[0] ?? '', rules)?.role === target.role) return line;
-	const cleared = removeTags(line, PRIORITY_STEPS.flatMap((role) => tagsWithRole(rules, role)));
+	const cleared = removeTags(
+		line,
+		PRIORITY_STEPS.flatMap((role) => tagsWithRole(rules, role)),
+	);
 	return target ? addTag(cleared, target.tag) : cleared;
 }
 
@@ -108,7 +111,9 @@ export function canMarkInProgress(rules: TagRule[], useMarker: boolean): boolean
 
 /** Open and already in progress. */
 function openInProgress(parsed: ParsedLine, rules: TagRule[], useMarker: boolean): boolean {
-	return !parsed.checked && !parsed.cancelled && !isParked(parsed) && isInProgress(parsed, meaningOf(tagsOf(parsed.text), rules), useMarker);
+	return (
+		!parsed.checked && !parsed.cancelled && !isParked(parsed) && isInProgress(parsed, meaningOf(tagsOf(parsed.text), rules), useMarker)
+	);
 }
 
 function applyInProgress(line: string, parsed: ParsedLine, on: boolean, rules: TagRule[], useMarker: boolean): string {

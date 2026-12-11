@@ -1,6 +1,5 @@
-import { ItemView, Notice, WorkspaceLeaf, setIcon } from 'obsidian';
-import { todayIso } from '../core/dates';
-import type { IsoDate } from '../core/dates';
+import { ItemView, Notice, type WorkspaceLeaf, setIcon } from 'obsidian';
+import { todayIso, type IsoDate } from '../core/dates';
 import { TASK_DRAG_MIME, parseDragPayload } from '../core/dragPayload';
 import { monthGrid } from '../core/monthGrid';
 import { periodOf } from '../core/periods';
@@ -14,7 +13,20 @@ import type { KlaarSettings } from '../settings';
 
 export const VIEW_TYPE_CALENDAR = 'klaar-calendar';
 
-const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTH_NAMES = [
+	'January',
+	'February',
+	'March',
+	'April',
+	'May',
+	'June',
+	'July',
+	'August',
+	'September',
+	'October',
+	'November',
+	'December',
+];
 const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 type Statuses = ReturnType<typeof scheduleStatuses>;
@@ -44,7 +56,10 @@ export class CalendarView extends ItemView {
 	/** Key of the period note open in the editor, or null. */
 	private openKey: string | null = null;
 
-	constructor(leaf: WorkspaceLeaf, private deps: CalendarDeps) {
+	constructor(
+		leaf: WorkspaceLeaf,
+		private deps: CalendarDeps,
+	) {
 		super(leaf);
 		this.year = Number(this.today.slice(0, 4));
 		this.month = Number(this.today.slice(5, 7));
@@ -89,29 +104,29 @@ export class CalendarView extends ItemView {
 	}
 
 	/** Redraws only when the open period note changed. */
-	private syncOpenKey() {
+	private syncOpenKey(): void {
 		if (this.currentOpenKey() !== this.openKey) this.render();
 	}
 
-	private openPeriod(key: string, evt: MouseEvent | KeyboardEvent) {
+	private openPeriod(key: string, evt: MouseEvent | KeyboardEvent): void {
 		void openPeriodNote(this.app, this.deps.getSettings(), key, evt.metaKey || evt.ctrlKey);
 	}
 
-	private shiftMonth(delta: number) {
+	private shiftMonth(delta: number): void {
 		const d = new Date(Date.UTC(this.year, this.month - 1 + delta, 1));
 		this.year = d.getUTCFullYear();
 		this.month = d.getUTCMonth() + 1;
 		this.render();
 	}
 
-	private showToday() {
+	private showToday(): void {
 		this.year = Number(this.today.slice(0, 4));
 		this.month = Number(this.today.slice(5, 7));
 		this.render();
 	}
 
 	/** Note dot (a period note exists) and task status (open ring, or check when all done) under a day or week number. */
-	private addMarks(cell: HTMLElement, key: string, statuses: Statuses) {
+	private addMarks(cell: HTMLElement, key: string, statuses: Statuses): void {
 		const hasNote = findPeriodNote(this.app, this.deps.getSettings(), key) !== null;
 		const status = statuses.get(key) ?? null;
 		if (!hasNote && status === null) return;
@@ -121,7 +136,7 @@ export class CalendarView extends ItemView {
 		if (hasNote) marks.createSpan({ cls: 'klaar-cal-note', attr: { 'aria-label': 'Has a note' } });
 	}
 
-	private render() {
+	private render(): void {
 		this.openKey = this.currentOpenKey();
 		const root = this.contentEl;
 		root.empty();
@@ -135,7 +150,9 @@ export class CalendarView extends ItemView {
 
 		const header = root.createDiv({ cls: 'klaar-cal-header' });
 		const link = (text: string, key: string, cls: string) =>
-			onActivate(header.createEl('a', { text, cls: `klaar-cal-link ${cls}${key === this.openKey ? ' is-open' : ''}` }), (e) => this.openPeriod(key, e));
+			onActivate(header.createEl('a', { text, cls: `klaar-cal-link ${cls}${key === this.openKey ? ' is-open' : ''}` }), (e) =>
+				this.openPeriod(key, e),
+			);
 		const monthName = MONTH_NAMES[this.month - 1] as string;
 		// A disabled kind shows as plain text (month, year) or not at all (quarter).
 		if (enabled.month) link(monthName, monthKey, 'klaar-cal-month');
@@ -164,7 +181,11 @@ export class CalendarView extends ItemView {
 		const statuses = scheduleStatuses(this.deps.index.all());
 		for (const row of monthGrid(this.year, this.month)) {
 			if (enabled.week) {
-				const wk = grid.createDiv({ text: String(row.weekNumber), cls: 'klaar-cal-weeknum klaar-cal-link', attr: { 'aria-label': `Week ${row.weekNumber}` } });
+				const wk = grid.createDiv({
+					text: String(row.weekNumber),
+					cls: 'klaar-cal-weeknum klaar-cal-link',
+					attr: { 'aria-label': `Week ${row.weekNumber}` },
+				});
 				if (row.weekKey === this.openKey) wk.addClass('is-open');
 				onActivate(wk, (e) => this.openPeriod(row.weekKey, e));
 				this.addMarks(wk, row.weekKey, statuses);
@@ -174,7 +195,7 @@ export class CalendarView extends ItemView {
 	}
 
 	/** `openable` is false when daily notes are off: the day still takes dropped tasks but doesn't open a note. */
-	private renderDay(grid: HTMLElement, day: { date: IsoDate; inMonth: boolean }, statuses: Statuses, openable: boolean) {
+	private renderDay(grid: HTMLElement, day: { date: IsoDate; inMonth: boolean }, statuses: Statuses, openable: boolean): void {
 		const cell = grid.createDiv({ cls: 'klaar-cal-day', attr: { 'aria-label': day.date } });
 		if (!day.inMonth) cell.addClass('is-outside');
 		if (day.date === this.today) cell.addClass('is-today');

@@ -10,7 +10,9 @@ const withDoing: TagRule[] = [...DEFAULT_TAG_RULES, { tag: 'doing', color: '#000
 
 describe('sortTaskLists', () => {
 	test('orders by marker', () => {
-		expect(sort('- [-] C\n- [x] D\n- [I] I\n- [?] Q\n- [<] S\n- [ ] T\n- [>] N\n- [/] P')).toBe('- [/] P\n- [>] N\n- [ ] T\n- [<] S\n- [?] Q\n- [I] I\n- [x] D\n- [-] C');
+		expect(sort('- [-] C\n- [x] D\n- [I] I\n- [?] Q\n- [<] S\n- [ ] T\n- [>] N\n- [/] P')).toBe(
+			'- [/] P\n- [>] N\n- [ ] T\n- [<] S\n- [?] Q\n- [I] I\n- [x] D\n- [-] C',
+		);
 	});
 
 	test('priority breaks ties inside a group', () => {
@@ -22,7 +24,9 @@ describe('sortTaskLists', () => {
 	});
 
 	test('schedule date breaks ties after priority, undated last', () => {
-		expect(sort('- [ ] A\n- [ ] B >[[2026-W45]]\n- [ ] C >[[2026-11-04]]\n- [ ] D >[[2026-11]]')).toBe('- [ ] C >[[2026-11-04]]\n- [ ] B >[[2026-W45]]\n- [ ] D >[[2026-11]]\n- [ ] A');
+		expect(sort('- [ ] A\n- [ ] B >[[2026-W45]]\n- [ ] C >[[2026-11-04]]\n- [ ] D >[[2026-11]]')).toBe(
+			'- [ ] C >[[2026-11-04]]\n- [ ] B >[[2026-W45]]\n- [ ] D >[[2026-11]]\n- [ ] A',
+		);
 		expect(sort('- [ ] A >[[2026-11-04]]\n- [ ] B #p1 >[[2026-12-01]]')).toBe('- [ ] B #p1 >[[2026-12-01]]\n- [ ] A >[[2026-11-04]]');
 		expect(sort('- [<] A >[[2026-12]]\n- [<] B >[[2026-11]]')).toBe('- [<] B >[[2026-11]]\n- [<] A >[[2026-12]]');
 	});
@@ -46,7 +50,9 @@ describe('sortTaskLists', () => {
 	});
 
 	test('each list sorts on its own', () => {
-		expect(sort('## One\n- [x] A\n- [ ] B\n\n- [x] C\n- [ ] D\n## Two\n- [-] E\n- [ ] F')).toBe('## One\n- [ ] B\n- [x] A\n\n- [ ] D\n- [x] C\n## Two\n- [ ] F\n- [-] E');
+		expect(sort('## One\n- [x] A\n- [ ] B\n\n- [x] C\n- [ ] D\n## Two\n- [-] E\n- [ ] F')).toBe(
+			'## One\n- [ ] B\n- [x] A\n\n- [ ] D\n- [x] C\n## Two\n- [ ] F\n- [-] E',
+		);
 	});
 
 	test('plain bullets and paragraphs end a list', () => {
@@ -95,7 +101,9 @@ describe('sortTaskLists', () => {
 	});
 
 	test('a marker turned off splits the list', () => {
-		expect(sort('- [x] A\n- [ ] B\n- [?] Q\n- [x] C\n- [/] D', { markers: { ...ALL_MARKERS, question: false } })).toBe('- [ ] B\n- [x] A\n- [?] Q\n- [/] D\n- [x] C');
+		expect(sort('- [x] A\n- [ ] B\n- [?] Q\n- [x] C\n- [/] D', { markers: { ...ALL_MARKERS, question: false } })).toBe(
+			'- [ ] B\n- [x] A\n- [?] Q\n- [/] D\n- [x] C',
+		);
 	});
 });
 
@@ -105,6 +113,12 @@ describe('sortOrderLabels', () => {
 	});
 
 	test('leaves out the markers that are off', () => {
-		expect(sortOrderLabels({ next: false, someday: true, question: false, idea: false })).toEqual(['in progress', 'to do', 'someday', 'done', 'cancelled']);
+		expect(sortOrderLabels({ next: false, someday: true, question: false, idea: false })).toEqual([
+			'in progress',
+			'to do',
+			'someday',
+			'done',
+			'cancelled',
+		]);
 	});
 });

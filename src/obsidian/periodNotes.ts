@@ -1,4 +1,4 @@
-import { App, Notice, TFile, moment, type PaneType } from 'obsidian';
+import { type App, Notice, type TFile, moment, type PaneType } from 'obsidian';
 import { fillTemplate, type DateFormatter } from '../core/noteTemplate';
 import { DEFAULT_NOTE_FORMATS, periodKeyForPath, periodNotePath, type NoteSource } from '../core/periodPaths';
 import { parsePeriodKey, type Period, type PeriodKind } from '../core/periods';
@@ -6,8 +6,16 @@ import { addTaskLine } from '../core/taskLine';
 import type { KlaarSettings } from '../settings';
 import { confirmCreate } from '../ui/confirmModal';
 
+/** The part of moment Klaar uses. */
+type MomentFn = (date: string | Date) => { format(format: string): string };
+
 /** Obsidian's moment, for note formats and templates. */
-export const formatDate: DateFormatter = (date, format) => moment(date).format(format);
+export const formatDate: DateFormatter = (date, format) => {
+	// Typed by hand: where moment's own types don't resolve (as in Obsidian's plugin scorecard) it is `any`, and every
+	// call through it is flagged as unsafe. Read at call time, as tests mock `obsidian` without it.
+	const typedMoment = moment as unknown as MomentFn;
+	return typedMoment(date).format(format);
+};
 
 /** Where the note for `key` goes: the journal folder, then its kind's note format. */
 export function notePathFor(settings: KlaarSettings, key: string): string {
@@ -122,6 +130,7 @@ export function readNoteSources(app: App): { from: string; sources: NoteSource[]
 		if (sources.length > 0) return { from: 'Periodic Notes', sources };
 	}
 	const daily = host.internalPlugins?.getPluginById?.('daily-notes');
-	if (daily?.enabled && daily.instance?.options) return { from: 'Daily notes', sources: [source('day', daily.instance.options, DEFAULT_NOTE_FORMATS.day)] };
+	if (daily?.enabled && daily.instance?.options)
+		return { from: 'Daily notes', sources: [source('day', daily.instance.options, DEFAULT_NOTE_FORMATS.day)] };
 	return null;
 }

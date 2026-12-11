@@ -1,11 +1,11 @@
 import {
-	App,
-	Editor,
-	EditorPosition,
+	type App,
+	type Editor,
+	type EditorPosition,
 	EditorSuggest,
-	EditorSuggestContext,
-	EditorSuggestTriggerInfo,
-	TFile,
+	type EditorSuggestContext,
+	type EditorSuggestTriggerInfo,
+	type TFile,
 } from 'obsidian';
 import { matchDateOptions, type DateOption } from '../core/dateOptions';
 import { todayIso } from '../core/dates';
@@ -15,7 +15,10 @@ import type { KlaarSettings } from '../settings';
 
 /** Typing `>` on a task line offers dates; choosing one inserts `>[[KEY]]`. */
 export class DateSuggest extends EditorSuggest<DateOption> {
-	constructor(app: App, private readonly getSettings: () => KlaarSettings) {
+	constructor(
+		app: App,
+		private readonly getSettings: () => KlaarSettings,
+	) {
 		super(app);
 	}
 

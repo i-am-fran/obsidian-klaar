@@ -1,4 +1,4 @@
-import { App, Notice, TFile } from 'obsidian';
+import { type App, Notice, type TFile } from 'obsidian';
 import { appendBlock, prependBlock, setSchedule } from '../core/taskLine';
 import { blockAt, blockForPeriodNote, findBlock, insertLines, removeLines } from '../core/taskMove';
 import type { TaskRef } from '../core/tasks';
@@ -29,7 +29,12 @@ export async function placeInPeriodNote(app: App, settings: KlaarSettings, key: 
  * link; a task in any other note stays and gets the link. The target is written before the source, so a failed write
  * leaves the task in both notes rather than in neither. Null when nothing changed.
  */
-export async function sendTask(app: App, settings: KlaarSettings, ref: Pick<TaskRef, 'path' | 'line' | 'raw'>, key: string): Promise<SendRecord | null> {
+export async function sendTask(
+	app: App,
+	settings: KlaarSettings,
+	ref: Pick<TaskRef, 'path' | 'line' | 'raw'>,
+	key: string,
+): Promise<SendRecord | null> {
 	const source = app.vault.getFileByPath(ref.path);
 	if (!source) return null;
 	const inTarget = periodOfFile(source, settings.periodFolder)?.key === key;
@@ -62,7 +67,11 @@ export async function sendTask(app: App, settings: KlaarSettings, ref: Pick<Task
 }
 
 /** Rewrites the task's line through `editTask`, remembering it for undo. Null when the task couldn't be found. */
-export async function rewriteTask(app: App, ref: Pick<TaskRef, 'path' | 'line' | 'raw'>, change: (line: string) => string): Promise<SendRecord | null> {
+export async function rewriteTask(
+	app: App,
+	ref: Pick<TaskRef, 'path' | 'line' | 'raw'>,
+	change: (line: string) => string,
+): Promise<SendRecord | null> {
 	let before = ref.raw;
 	let after = ref.raw;
 	const ok = await editTask(app, ref, (line) => {
@@ -102,10 +111,16 @@ export async function undoSend(app: App, record: SendRecord): Promise<boolean> {
 }
 
 /** Sends the task and says where it went, with an Undo button in the notice. */
-export async function sendTaskWithNotice(app: App, settings: KlaarSettings, ref: Pick<TaskRef, 'path' | 'line' | 'raw'>, key: string): Promise<void> {
+export async function sendTaskWithNotice(
+	app: App,
+	settings: KlaarSettings,
+	ref: Pick<TaskRef, 'path' | 'line' | 'raw'>,
+	key: string,
+): Promise<void> {
 	const record = await sendTask(app, settings, ref, key);
 	if (!record) return;
-	const message = record.kind === 'moved' ? `Moved to ${key}.` : record.after.includes(`>[[${key}]]`) ? `Scheduled for ${key}.` : 'Schedule removed.';
+	const message =
+		record.kind === 'moved' ? `Moved to ${key}.` : record.after.includes(`>[[${key}]]`) ? `Scheduled for ${key}.` : 'Schedule removed.';
 	const fragment = createFragment((f) => {
 		f.appendText(`${message} `);
 		const undo = f.createEl('a', { text: 'Undo', href: '#' });

@@ -16,7 +16,11 @@ export class TaskToolbar {
 	readonly el: HTMLElement;
 	private countEl: HTMLElement | null = null;
 
-	constructor(parent: HTMLElement, private config: ToolbarConfig, private onChange: () => void) {
+	constructor(
+		parent: HTMLElement,
+		private config: ToolbarConfig,
+		private onChange: () => void,
+	) {
 		this.el = parent.createDiv({ cls: 'klaar-toolbar' });
 	}
 
@@ -43,7 +47,13 @@ export class TaskToolbar {
 	 * A theme-styled button with an icon and short text; `tooltip` says more and must contain `text`. On mobile the
 	 * text is hidden and the icon stands alone (the tooltip still names the button). Pass `parent` to place it in a group.
 	 */
-	addButton(icon: string, text: string, tooltip: string, onClick: (evt: MouseEvent) => void, parent: HTMLElement = this.el): HTMLButtonElement {
+	addButton(
+		icon: string,
+		text: string,
+		tooltip: string,
+		onClick: (evt: MouseEvent) => void,
+		parent: HTMLElement = this.el,
+	): HTMLButtonElement {
 		const button = parent.createEl('button', { cls: 'klaar-toolbar-button', attr: { 'aria-label': tooltip } });
 		setIcon(button.createSpan({ cls: 'klaar-toolbar-button-icon' }), icon);
 		if (text !== '') button.createSpan({ cls: 'klaar-toolbar-button-text', text });

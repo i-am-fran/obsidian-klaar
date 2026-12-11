@@ -1,7 +1,6 @@
 import type { IsoDate } from './dates';
 import { compareDeadline, contains, periodOf } from './periods';
-import { groupByDate, isOpen, isOverdue, markerRank, matchesMarker, taskPeriod } from './query';
-import type { MarkerFilter, TaskGroup } from './query';
+import { groupByDate, isOpen, isOverdue, markerRank, matchesMarker, taskPeriod, type MarkerFilter, type TaskGroup } from './query';
 import type { MarkerSettings } from './taskLine';
 import type { TaskRef } from './tasks';
 
@@ -24,10 +23,28 @@ export interface TableState {
 	tag: string;
 }
 
-export const DEFAULT_TABLE_STATE: TableState = { status: 'open', when: 'any', marker: 'any', sort: 'date', reverse: false, group: 'date', subtasks: true, tag: 'any' };
+export const DEFAULT_TABLE_STATE: TableState = {
+	status: 'open',
+	when: 'any',
+	marker: 'any',
+	sort: 'date',
+	reverse: false,
+	group: 'date',
+	subtasks: true,
+	tag: 'any',
+};
 
 /** Config keys the view saves under; prefixed so they never clash with Bases' own keys (`sort`, `groupBy`, `filters`...). */
-export const TABLE_KEYS = { status: 'klaarStatus', when: 'klaarWhen', marker: 'klaarMarker', sort: 'klaarSort', reverse: 'klaarReverse', group: 'klaarGroup', subtasks: 'klaarSubtasks', tag: 'klaarTag' } as const;
+export const TABLE_KEYS = {
+	status: 'klaarStatus',
+	when: 'klaarWhen',
+	marker: 'klaarMarker',
+	sort: 'klaarSort',
+	reverse: 'klaarReverse',
+	group: 'klaarGroup',
+	subtasks: 'klaarSubtasks',
+	tag: 'klaarTag',
+} as const;
 
 /** Saved toggle for the toolbar above the table; on unless saved as `false`. */
 export const TOOLBAR_KEY = 'klaarToolbar';
@@ -35,7 +52,12 @@ export const TOOLBAR_KEY = 'klaarToolbar';
 /** Table columns the user can switch on from the view's menu; Task, Date and Note always show. */
 export type OptionalColumn = 'status' | 'priority' | 'tags' | 'heading';
 
-export const COLUMN_KEYS: Record<OptionalColumn, string> = { status: 'klaarColStatus', priority: 'klaarColPriority', tags: 'klaarColTags', heading: 'klaarColHeading' };
+export const COLUMN_KEYS: Record<OptionalColumn, string> = {
+	status: 'klaarColStatus',
+	priority: 'klaarColPriority',
+	tags: 'klaarColTags',
+	heading: 'klaarColHeading',
+};
 
 /** Which optional columns are on; anything not saved as `true` is off. */
 export function readColumns(get: (key: string) => unknown): Record<OptionalColumn, boolean> {
@@ -47,7 +69,7 @@ const STATUSES: StatusFilter[] = ['open', 'done', 'someday', 'questions', 'ideas
 
 /** The Status filter's choices, leaving out Questions and Ideas while their marker is off. */
 export function statusFilters(markers: MarkerSettings): StatusFilter[] {
-	return STATUSES.filter(s => (s !== 'questions' || markers.question) && (s !== 'ideas' || markers.idea));
+	return STATUSES.filter((s) => (s !== 'questions' || markers.question) && (s !== 'ideas' || markers.idea));
 }
 const WHENS: WhenFilter[] = ['any', 'overdue', 'today', 'this-week', 'undated'];
 const MARKERS: MarkerFilter[] = ['any', 'in-progress', 'next', 'priority'];
@@ -55,7 +77,7 @@ const SORTS: SortKey[] = ['date', 'priority', 'note', 'task'];
 const GROUPS: GroupKey[] = ['date', 'note', 'priority', 'tag', 'none'];
 
 function pick<T extends string>(value: unknown, allowed: T[]): T | undefined {
-	return allowed.find(a => a === value);
+	return allowed.find((a) => a === value);
 }
 
 /** Reads saved toolbar choices. A view saved before the toolbar has `filter` instead of `status`/`when`. */
@@ -142,7 +164,7 @@ export function matchesWhen(t: TaskRef, w: WhenFilter, today: IsoDate): boolean 
 export function matchesTag(t: TaskRef, tag: string): boolean {
 	if (tag === 'any') return true;
 	const want = tag.toLowerCase();
-	return t.tags.some(own => {
+	return t.tags.some((own) => {
 		const lower = own.toLowerCase();
 		return lower === want || lower.startsWith(`${want}/`);
 	});
@@ -167,17 +189,25 @@ export function taskTags(tasks: TaskRef[]): string[] {
 export function matchesSearch(t: TaskRef, query: string, noteName: string): boolean {
 	const q = query.trim().toLowerCase();
 	if (q === '') return true;
-	return [t.text, ...t.tags, noteName].some(s => s.toLowerCase().includes(q));
+	return [t.text, ...t.tags, noteName].some((s) => s.toLowerCase().includes(q));
 }
 
-export function filterTasks(tasks: TaskRef[], state: TableState, query: string, today: IsoDate, noteName: (path: string) => string): TaskRef[] {
-	return tasks.filter(t =>
-		(state.subtasks || t.parent === null) &&
-		matchesStatus(t, state.status) &&
-		matchesWhen(t, state.when, today) &&
-		matchesMarker(t, state.marker) &&
-		matchesTag(t, state.tag) &&
-		matchesSearch(t, query, noteName(t.path)));
+export function filterTasks(
+	tasks: TaskRef[],
+	state: TableState,
+	query: string,
+	today: IsoDate,
+	noteName: (path: string) => string,
+): TaskRef[] {
+	return tasks.filter(
+		(t) =>
+			(state.subtasks || t.parent === null) &&
+			matchesStatus(t, state.status) &&
+			matchesWhen(t, state.when, today) &&
+			matchesMarker(t, state.marker) &&
+			matchesTag(t, state.tag) &&
+			matchesSearch(t, query, noteName(t.path)),
+	);
 }
 
 type Compare = (a: TaskRef, b: TaskRef) => number;
@@ -230,8 +260,8 @@ export function groupSorted(sorted: TaskRef[], group: GroupKey, flip: boolean, n
 		case 'date': {
 			const groups = groupByDate(sorted);
 			if (!flip) return groups;
-			const undated = groups.filter(g => g.key === null);
-			return [...groups.filter(g => g.key !== null).reverse(), ...undated];
+			const undated = groups.filter((g) => g.key === null);
+			return [...groups.filter((g) => g.key !== null).reverse(), ...undated];
 		}
 		case 'note': {
 			const byNote = new Map<string, TaskRef[]>();
@@ -246,9 +276,9 @@ export function groupSorted(sorted: TaskRef[], group: GroupKey, flip: boolean, n
 		}
 		case 'priority': {
 			const marked = [3, 2, 1]
-				.map((p): TaskGroup => ({ label: PRIORITY_LABELS[p] ?? '', key: null, tasks: sorted.filter(t => t.priority === p) }))
-				.filter(g => g.tasks.length > 0);
-			const rest = sorted.filter(t => t.priority === 0);
+				.map((p): TaskGroup => ({ label: PRIORITY_LABELS[p] ?? '', key: null, tasks: sorted.filter((t) => t.priority === p) }))
+				.filter((g) => g.tasks.length > 0);
+			const rest = sorted.filter((t) => t.priority === 0);
 			const unmarked: TaskGroup[] = rest.length > 0 ? [{ label: 'No priority', key: null, tasks: rest }] : [];
 			return [...(flip ? marked.reverse() : marked), ...unmarked];
 		}

@@ -1,5 +1,4 @@
-import { addDays, makeIsoDate, toUtcMs, weekday } from './dates';
-import type { IsoDate } from './dates';
+import { addDays, makeIsoDate, toUtcMs, weekday, type IsoDate } from './dates';
 
 export type PeriodKind = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
@@ -25,7 +24,11 @@ export function parentKind(kind: PeriodKind, enabled: EnabledPeriods): PeriodKin
 
 /** The next enabled kind below `kind`, or null. */
 export function childKindIn(kind: PeriodKind, enabled: EnabledPeriods): PeriodKind | null {
-	return PERIOD_ORDER.slice(0, PERIOD_ORDER.indexOf(kind)).reverse().find((k) => enabled[k]) ?? null;
+	return (
+		PERIOD_ORDER.slice(0, PERIOD_ORDER.indexOf(kind))
+			.reverse()
+			.find((k) => enabled[k]) ?? null
+	);
 }
 
 function pad(n: number, width: number): string {

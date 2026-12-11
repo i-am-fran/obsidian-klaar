@@ -24,7 +24,15 @@ for (const file of ['main.js', 'manifest.json', 'styles.css']) {
 
 /** Core plugins on in every vault; Daily notes only where a vault asks for it. */
 function corePlugins(dailyNotes) {
-	return { 'file-explorer': true, 'global-search': true, switcher: true, 'page-preview': true, bases: true, templates: true, 'daily-notes': dailyNotes };
+	return {
+		'file-explorer': true,
+		'global-search': true,
+		switcher: true,
+		'page-preview': true,
+		bases: true,
+		templates: true,
+		'daily-notes': dailyNotes,
+	};
 }
 
 /** Writes a vault: its files (path → text), Klaar's settings when given, and the plugins it uses. */
@@ -191,7 +199,11 @@ vault('5 Day-first file names', {
 	files: {
 		'Testing.md': guide('Day-first file names', [
 			'Settings → Klaar → Journal notes → Use Daily notes settings → Copy: the folder becomes Diary.',
-			'A notice says Klaar names notes its own way: the file name must look like ' + today.format('YYYY') + '-01-01, not 01.01.' + today.format('YYYY') + '.',
+			'A notice says Klaar names notes its own way: the file name must look like ' +
+				today.format('YYYY') +
+				'-01-01, not 01.01.' +
+				today.format('YYYY') +
+				'.',
 			'Daily → Format shows the same warning, and Daily has a warning dot.',
 			`The existing Diary/${today.format('DD.MM.YYYY')}.md is not a journal note for Klaar: it shows no sections.`,
 			`Clicking today in the calendar offers to create Diary/${key.day(today)}.md (Klaar’s own name), not the day-first one.`,

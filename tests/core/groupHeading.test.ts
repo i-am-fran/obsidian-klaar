@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { groupHeading } from '../../src/core/groupHeading';
-import { parsePeriodKey } from '../../src/core/periods';
-import type { Period } from '../../src/core/periods';
+import { parsePeriodKey, type Period } from '../../src/core/periods';
 import type { TaskGroup } from '../../src/core/query';
 import type { TaskRef } from '../../src/core/tasks';
 

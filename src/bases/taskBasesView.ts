@@ -21,7 +21,12 @@ export abstract class TaskBasesView extends BasesView {
 	protected toolbar: TaskToolbar | null = null;
 	private bodyEl: HTMLElement | null = null;
 
-	constructor(controller: QueryController, protected containerEl: HTMLElement, protected deps: TasksViewDeps, private classes: { root: string; body: string }) {
+	constructor(
+		controller: QueryController,
+		protected containerEl: HTMLElement,
+		protected deps: TasksViewDeps,
+		private classes: { root: string; body: string },
+	) {
 		super(controller);
 		// In an embed (`![[x.base]]`) Obsidian hides an empty view, and Bases only scans the vault once the view is
 		// shown: drawing nothing until the first results would wait forever. The toolbar build replaces this.
@@ -58,9 +63,15 @@ export abstract class TaskBasesView extends BasesView {
 		toolbar.addCount();
 		toolbar.addButton('plus', 'New task', "New task in today's note", () => void this.addTask());
 		const go = toolbar.addGroup();
-		toolbar.addButton('calendar', 'Today', "Open today's note", (e) => {
-			void openPeriodNote(this.app, this.deps.getSettings(), todayIso(), Keymap.isModEvent(e));
-		}, go);
+		toolbar.addButton(
+			'calendar',
+			'Today',
+			"Open today's note",
+			(e) => {
+				void openPeriodNote(this.app, this.deps.getSettings(), todayIso(), Keymap.isModEvent(e));
+			},
+			go,
+		);
 		const more = toolbar.addButton('chevron-down', '', 'Open this week, month or year', () => this.showPeriodMenu(more), go);
 	}
 

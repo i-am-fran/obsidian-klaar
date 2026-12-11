@@ -1,16 +1,24 @@
-import { App, Modal, Setting } from 'obsidian';
+import { type App, Modal, Setting } from 'obsidian';
 
 class NewTaskModal extends Modal {
 	private text = '';
 	private answered = false;
 
-	constructor(app: App, private readonly where: string, private readonly onAnswer: (text: string | null) => void) {
+	constructor(
+		app: App,
+		private readonly where: string,
+		private readonly onAnswer: (text: string | null) => void,
+	) {
 		super(app);
 	}
 
 	onOpen(): void {
 		this.setTitle('New task');
-		const input = this.contentEl.createEl('input', { type: 'text', cls: 'klaar-new-task-input', attr: { placeholder: `Add to ${this.where}` } });
+		const input = this.contentEl.createEl('input', {
+			type: 'text',
+			cls: 'klaar-new-task-input',
+			attr: { placeholder: `Add to ${this.where}` },
+		});
 		input.addEventListener('input', () => (this.text = input.value));
 		input.addEventListener('keydown', (e) => {
 			if (e.key !== 'Enter' || e.isComposing) return;
@@ -19,7 +27,12 @@ class NewTaskModal extends Modal {
 		});
 		new Setting(this.contentEl)
 			.addButton((b) => b.setButtonText('Cancel').onClick(() => this.close()))
-			.addButton((b) => b.setButtonText('Add').setCta().onClick(() => this.submit()));
+			.addButton((b) =>
+				b
+					.setButtonText('Add')
+					.setCta()
+					.onClick(() => this.submit()),
+			);
 		input.focus();
 	}
 

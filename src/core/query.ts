@@ -1,7 +1,16 @@
-import { addDays } from './dates';
-import type { IsoDate } from './dates';
-import { ALL_PERIODS, PERIOD_ORDER, childKindIn, compareDeadline, contains, parentKind, parsePeriodKey, periodOf } from './periods';
-import type { EnabledPeriods, Period } from './periods';
+import { addDays, type IsoDate } from './dates';
+import {
+	ALL_PERIODS,
+	PERIOD_ORDER,
+	childKindIn,
+	compareDeadline,
+	contains,
+	parentKind,
+	parsePeriodKey,
+	periodOf,
+	type EnabledPeriods,
+	type Period,
+} from './periods';
 import { isParked } from './taskLine';
 import type { TaskRef } from './tasks';
 
@@ -29,7 +38,7 @@ export function isOpen(t: TaskRef): boolean {
 
 /** A group's tasks split into those still to do and the ticked ones, each in its original order. */
 export function splitDone(tasks: TaskRef[]): { open: TaskRef[]; done: TaskRef[] } {
-	return { open: tasks.filter(t => !t.checked), done: tasks.filter(t => t.checked) };
+	return { open: tasks.filter((t) => !t.checked), done: tasks.filter((t) => t.checked) };
 }
 
 export function isOverdue(t: TaskRef, today: IsoDate): boolean {
@@ -42,18 +51,26 @@ export function isOverdue(t: TaskRef, today: IsoDate): boolean {
  * parent period's (the next enabled kind up), its children grouped by the next
  * enabled kind down, and (on today's note) overdue; all but a day's own are open only.
  */
-export function scheduledFor(all: TaskRef[], period: Period, today: IsoDate, notePath: string, enabled: EnabledPeriods = ALL_PERIODS): TaskGroup[] {
-	const open = all.filter(t => isOpen(t) && t.path !== notePath);
+export function scheduledFor(
+	all: TaskRef[],
+	period: Period,
+	today: IsoDate,
+	notePath: string,
+	enabled: EnabledPeriods = ALL_PERIODS,
+): TaskGroup[] {
+	const open = all.filter((t) => isOpen(t) && t.path !== notePath);
 	const groups: TaskGroup[] = [];
 
 	// A day keeps its done tasks listed so a finished day can be looked back on; wider periods and the other groups are open work only.
-	const own = (period.kind === 'day' ? all.filter(t => !t.cancelled && !isParked(t)) : open).filter(t => t.scheduleKey === period.key && t.path !== notePath);
+	const own = (period.kind === 'day' ? all.filter((t) => !t.cancelled && !isParked(t)) : open).filter(
+		(t) => t.scheduleKey === period.key && t.path !== notePath,
+	);
 	if (own.length > 0) groups.push({ label: 'Scheduled', key: period.key, tasks: own });
 
 	const parent = parentKind(period.kind, enabled);
 	if (parent !== null) {
 		const parentPeriod = enclosing(parent, period);
-		const inParent = open.filter(t => t.scheduleKey === parentPeriod.key);
+		const inParent = open.filter((t) => t.scheduleKey === parentPeriod.key);
 		if (inParent.length > 0) groups.push({ label: `Scheduled this ${parent}`, key: parentPeriod.key, tasks: inParent });
 	}
 
@@ -75,7 +92,7 @@ export function scheduledFor(all: TaskRef[], period: Period, today: IsoDate, not
 	}
 
 	if (period.kind === 'day' && period.key === today) {
-		const overdue = open.filter(t => isOverdue(t, today));
+		const overdue = open.filter((t) => isOverdue(t, today));
 		if (overdue.length > 0) groups.push({ label: 'Overdue', key: null, tasks: overdue });
 	}
 	return groups;
@@ -140,7 +157,7 @@ export function groupByDate(tasks: TaskRef[]): TaskGroup[] {
 	}
 	const groups: TaskGroup[] = [...dated.values()]
 		.sort((a, b) => compareDeadline(a.period, b.period))
-		.map(entry => ({ label: entry.period.key, key: entry.period.key, tasks: entry.tasks }));
+		.map((entry) => ({ label: entry.period.key, key: entry.period.key, tasks: entry.tasks }));
 	if (undated.length > 0) groups.push({ label: 'Undated', key: null, tasks: undated });
 	return groups;
 }

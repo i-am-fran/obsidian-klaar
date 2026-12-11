@@ -1,7 +1,11 @@
-import { App, FuzzySuggestModal, TFile } from 'obsidian';
+import { type App, FuzzySuggestModal, type TFile } from 'obsidian';
 
 class NoteModal extends FuzzySuggestModal<TFile> {
-	constructor(app: App, private readonly exclude: string, private readonly onPick: (file: TFile) => void) {
+	constructor(
+		app: App,
+		private readonly exclude: string,
+		private readonly onPick: (file: TFile) => void,
+	) {
 		super(app);
 		this.setPlaceholder('Move task to note…');
 	}

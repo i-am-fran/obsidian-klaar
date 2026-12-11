@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import { App, Keymap, MarkdownView, Notice, setIcon, type PaneType } from 'obsidian';
+import { type App, Keymap, MarkdownView, Notice, setIcon, type PaneType } from 'obsidian';
 import { todayIso } from '../core/dates';
 import { TASK_DRAG_MIME, encodeDragPayload } from '../core/dragPayload';
 import { parentLabel, parentOf, subtaskProgress } from '../core/subtasks';
@@ -101,7 +101,10 @@ export function renderParentLabel(el: HTMLElement, app: App, ref: TaskRef, noteT
 export function renderSubtaskProgress(el: HTMLElement, ref: TaskRef, noteTasks: readonly TaskRef[]): void {
 	const progress = subtaskProgress(noteTasks, ref);
 	if (!progress) return;
-	const chip = el.createSpan({ cls: 'klaar-subtask-progress', attr: { 'aria-label': `${progress.done} of ${progress.total} subtasks done` } });
+	const chip = el.createSpan({
+		cls: 'klaar-subtask-progress',
+		attr: { 'aria-label': `${progress.done} of ${progress.total} subtasks done` },
+	});
 	chip.toggleClass('is-complete', progress.done === progress.total);
 	setIcon(chip.createSpan({ cls: 'klaar-subtask-progress-icon' }), 'list-checks');
 	chip.createSpan({ text: `${progress.done}/${progress.total}` });

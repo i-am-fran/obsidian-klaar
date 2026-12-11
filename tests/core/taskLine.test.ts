@@ -1,5 +1,31 @@
 import { describe, expect, test } from 'vitest';
-import { ALL_MARKERS, addTag, appendBlock, addTaskLine, isParkedMarker, moveDoneToSection, prependBlock, outdentBlock, taskBlockEnd, lineSpans, parseTaskLine, plainLineToTask, removeDoneStamp, removeTags, reopenTask, setChecked, setInProgressMarker, setOpenMarker, setSchedule, taskMarker, toggleCancelled, toggleIdea, toggleNext, toggleQuestion, toggleSomeday } from '../../src/core/taskLine';
+import {
+	ALL_MARKERS,
+	addTag,
+	appendBlock,
+	addTaskLine,
+	isParkedMarker,
+	moveDoneToSection,
+	prependBlock,
+	outdentBlock,
+	taskBlockEnd,
+	lineSpans,
+	parseTaskLine,
+	plainLineToTask,
+	removeDoneStamp,
+	removeTags,
+	reopenTask,
+	setChecked,
+	setInProgressMarker,
+	setOpenMarker,
+	setSchedule,
+	taskMarker,
+	toggleCancelled,
+	toggleIdea,
+	toggleNext,
+	toggleQuestion,
+	toggleSomeday,
+} from '../../src/core/taskLine';
 
 describe('parseTaskLine', () => {
 	test('schedule link must be > plus a valid period', () => {
@@ -16,7 +42,18 @@ describe('parseTaskLine', () => {
 	});
 
 	test('reads checked state, text and done stamp', () => {
-		expect(parseTaskLine('- [ ] Open')).toEqual({ checked: false, cancelled: false, inProgress: false, next: false, someday: false, question: false, idea: false, text: 'Open', scheduleKey: null, doneDate: null });
+		expect(parseTaskLine('- [ ] Open')).toEqual({
+			checked: false,
+			cancelled: false,
+			inProgress: false,
+			next: false,
+			someday: false,
+			question: false,
+			idea: false,
+			text: 'Open',
+			scheduleKey: null,
+			doneDate: null,
+		});
 		expect(parseTaskLine('  * [x] Done >[[2026-10-23]] (@done [[2026-10-19]])')).toEqual({
 			checked: true,
 			cancelled: false,
@@ -49,8 +86,21 @@ describe('parseTaskLine', () => {
 	});
 
 	test('? is a question; I is an idea', () => {
-		expect(parseTaskLine('- [?] Why')).toMatchObject({ checked: false, cancelled: false, someday: false, question: true, idea: false, text: 'Why' });
-		expect(parseTaskLine('- [I] Habit view')).toMatchObject({ checked: false, cancelled: false, someday: false, question: false, idea: true });
+		expect(parseTaskLine('- [?] Why')).toMatchObject({
+			checked: false,
+			cancelled: false,
+			someday: false,
+			question: true,
+			idea: false,
+			text: 'Why',
+		});
+		expect(parseTaskLine('- [I] Habit view')).toMatchObject({
+			checked: false,
+			cancelled: false,
+			someday: false,
+			question: false,
+			idea: true,
+		});
 		expect(parseTaskLine('- [ ] Plain')).toMatchObject({ question: false, idea: false });
 	});
 
@@ -177,12 +227,12 @@ describe('lineSpans', () => {
 	test('offsets of valid schedule links and the done stamp', () => {
 		const line = '  - [x] A >[[2026-10-23]] see [[Note]] (@done [[2026-10-20]])';
 		const spans = lineSpans(line);
-		expect(spans.schedule.map(s => [line.slice(s.from, s.to), s.key])).toEqual([['>[[2026-10-23]]', '2026-10-23']]);
+		expect(spans.schedule.map((s) => [line.slice(s.from, s.to), s.key])).toEqual([['>[[2026-10-23]]', '2026-10-23']]);
 		expect(spans.done && [line.slice(spans.done.from, spans.done.to), spans.done.date]).toEqual(['(@done [[2026-10-20]])', '2026-10-20']);
 	});
 	test('every valid schedule link counts; no stamp gives null', () => {
 		const line = '- [ ] A >[[2026-10-01]] then >[[2026-W43]] >[[Meeting]]';
-		expect(lineSpans(line).schedule.map(s => line.slice(s.from, s.to))).toEqual(['>[[2026-10-01]]', '>[[2026-W43]]']);
+		expect(lineSpans(line).schedule.map((s) => line.slice(s.from, s.to))).toEqual(['>[[2026-10-01]]', '>[[2026-W43]]']);
 		expect(lineSpans(line).done).toBeNull();
 	});
 	test('non-task lines have none', () => {
@@ -404,7 +454,9 @@ describe('moveDoneToSection', () => {
 	});
 
 	test('adds to the end of an existing ## Done section, before the next heading', () => {
-		expect(move('- [x] A\n- [ ] B\n\n## Done\n- [x] Old\n\n## Notes\ntext\n')).toBe('- [ ] B\n\n## Done\n- [x] Old\n- [x] A\n\n## Notes\ntext\n');
+		expect(move('- [x] A\n- [ ] B\n\n## Done\n- [x] Old\n\n## Notes\ntext\n')).toBe(
+			'- [ ] B\n\n## Done\n- [x] Old\n- [x] A\n\n## Notes\ntext\n',
+		);
 		expect(move('## done\n- [x] Old\n### Sub\n- [x] S\n- [x] A')).toBe(null);
 	});
 

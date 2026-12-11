@@ -6,7 +6,16 @@ vi.mock('obsidian', () => {
 	}
 	class MarkdownView {}
 	class TFile {}
-	return { Events, MarkdownView, TFile, Notice: class {}, Modal: class {}, Setting: class {}, debounce: () => () => {}, normalizePath: (p: string) => p };
+	return {
+		Events,
+		MarkdownView,
+		TFile,
+		Notice: class {},
+		Modal: class {},
+		Setting: class {},
+		debounce: () => () => {},
+		normalizePath: (p: string) => p,
+	};
 });
 
 vi.mock('../../src/core/dates', async (importOriginal) => ({

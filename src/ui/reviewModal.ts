@@ -1,4 +1,4 @@
-import { App, Modal, Notice, setIcon } from 'obsidian';
+import { type App, Modal, Notice, setIcon } from 'obsidian';
 import { scheduleLabel } from '../core/dateLabels';
 import { todayIso } from '../core/dates';
 import { isOverdue, taskPeriod } from '../core/query';
@@ -25,7 +25,14 @@ function keyLabel(key: string): string {
 }
 
 /** Keys for the quick targets, by label. */
-const TARGET_KEYS: Record<string, string> = { Today: 't', Tomorrow: 'm', 'This week': 'w', 'Next week': 'n', 'This month': 'o', 'Next month': 'x' };
+const TARGET_KEYS: Record<string, string> = {
+	Today: 't',
+	Tomorrow: 'm',
+	'This week': 'w',
+	'Next week': 'n',
+	'This month': 'o',
+	'Next month': 'x',
+};
 
 /**
  * Goes through the overdue tasks one at a time, oldest first; one key (or button) sends each to a period, completes,
@@ -38,7 +45,11 @@ class ReviewModal extends Modal {
 	private readonly history: { index: number; record: SendRecord | null }[] = [];
 	private readonly actions: Action[];
 
-	constructor(app: App, private readonly settings: KlaarSettings, all: TaskRef[]) {
+	constructor(
+		app: App,
+		private readonly settings: KlaarSettings,
+		all: TaskRef[],
+	) {
 		super(app);
 		const today = todayIso();
 		const start = (t: TaskRef) => taskPeriod(t)?.start ?? '';
@@ -115,8 +126,12 @@ class ReviewModal extends Modal {
 		const targets = this.actions.filter((a) => !SECONDARY.has(a.key));
 		el.createDiv({ cls: 'klaar-review-label', text: 'Send to' });
 		const list = el.createDiv({ cls: 'klaar-review-targets' });
-		for (const action of targets) this.renderAction(list, action, action.key === 'd' ? 'klaar-review-target klaar-review-pick' : 'klaar-review-target');
-		this.renderFooter(el, this.actions.filter((a) => SECONDARY.has(a.key)));
+		for (const action of targets)
+			this.renderAction(list, action, action.key === 'd' ? 'klaar-review-target klaar-review-pick' : 'klaar-review-target');
+		this.renderFooter(
+			el,
+			this.actions.filter((a) => SECONDARY.has(a.key)),
+		);
 	}
 
 	private renderAction(parent: HTMLElement, action: Action, cls: string): void {

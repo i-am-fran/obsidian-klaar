@@ -1,18 +1,40 @@
 import type { IsoDate } from './dates';
-import { periodOf } from './periods';
-import type { EnabledPeriods } from './periods';
-import { isOpen, isOverdue, taskPeriod } from './query';
-import { canMarkInProgress, priorityLevels, setInProgress, setPriorityTag } from './tagRules';
-import type { TagRule } from './tagRules';
-import { ALL_MARKERS, addTag, parseTaskLine, removeTags, reopenTask, setChecked, setOpenMarker, setSchedule } from './taskLine';
-import type { MarkerSettings, Priority } from './taskLine';
-import { groupSorted, matchesWhen } from './taskTable';
-import type { GroupKey } from './taskTable';
-import type { TaskGroup } from './query';
+import { periodOf, type EnabledPeriods } from './periods';
+import { isOpen, isOverdue, taskPeriod, type TaskGroup } from './query';
+import { canMarkInProgress, priorityLevels, setInProgress, setPriorityTag, type TagRule } from './tagRules';
+import {
+	ALL_MARKERS,
+	addTag,
+	parseTaskLine,
+	removeTags,
+	reopenTask,
+	setChecked,
+	setOpenMarker,
+	setSchedule,
+	type MarkerSettings,
+	type Priority,
+} from './taskLine';
+import { groupSorted, matchesWhen, type GroupKey } from './taskTable';
 import type { TaskRef } from './tasks';
 
 export type BoardBy = 'status' | 'priority' | 'date';
-type FixedColumnId = 'todo' | 'next' | 'in-progress' | 'someday' | 'question' | 'idea' | 'done' | 'high' | 'medium' | 'low' | 'none' | 'overdue' | 'today' | 'this-week' | 'later' | 'undated';
+type FixedColumnId =
+	| 'todo'
+	| 'next'
+	| 'in-progress'
+	| 'someday'
+	| 'question'
+	| 'idea'
+	| 'done'
+	| 'high'
+	| 'medium'
+	| 'low'
+	| 'none'
+	| 'overdue'
+	| 'today'
+	| 'this-week'
+	| 'later'
+	| 'undated';
 /** A fixed column, or `tag:<tag>` for one of the view's tag columns (tag in lower case, no `#`). */
 export type ColumnId = FixedColumnId | `tag:${string}`;
 
@@ -32,7 +54,12 @@ export interface BoardState {
 }
 
 /** Config keys the board saves under; prefixed so they never clash with Bases' own keys. */
-export const BOARD_KEYS = { by: 'klaarBoardBy', showDone: 'klaarShowDone', columnWidth: 'klaarColumnWidth', rows: 'klaarBoardRows' } as const;
+export const BOARD_KEYS = {
+	by: 'klaarBoardBy',
+	showDone: 'klaarShowDone',
+	columnWidth: 'klaarColumnWidth',
+	rows: 'klaarBoardRows',
+} as const;
 
 export const DEFAULT_BOARD_STATE: BoardState = { by: 'status', showDone: true, columnWidth: 280, rows: 'none' };
 
@@ -51,9 +78,22 @@ const MIN_WIDTH = 200;
 const MAX_WIDTH = 480;
 
 const LABELS: Record<FixedColumnId, string> = {
-	'todo': 'To do', 'next': 'Next', 'in-progress': 'In progress', 'someday': 'Someday', 'question': 'Question', 'idea': 'Idea', 'done': 'Done',
-	'high': 'High', 'medium': 'Medium', 'low': 'Low', 'none': 'No priority',
-	'overdue': 'Overdue', 'today': 'Today', 'this-week': 'This week', 'later': 'Later', 'undated': 'Undated',
+	todo: 'To do',
+	next: 'Next',
+	'in-progress': 'In progress',
+	someday: 'Someday',
+	question: 'Question',
+	idea: 'Idea',
+	done: 'Done',
+	high: 'High',
+	medium: 'Medium',
+	low: 'Low',
+	none: 'No priority',
+	overdue: 'Overdue',
+	today: 'Today',
+	'this-week': 'This week',
+	later: 'Later',
+	undated: 'Undated',
 };
 
 const PRIORITY_IDS: Partial<Record<Priority, FixedColumnId>> = { 3: 'high', 2: 'medium', 1: 'low' };
@@ -68,23 +108,23 @@ export function tagColumnKey(tag: string): string {
 export function columnableTags(rules: TagRule[]): string[] {
 	const tags: string[] = [];
 	for (const r of rules) {
-		if (r.role === 'label' && r.tag !== '' && !tags.some(t => t.toLowerCase() === r.tag.toLowerCase())) tags.push(r.tag);
+		if (r.role === 'label' && r.tag !== '' && !tags.some((t) => t.toLowerCase() === r.tag.toLowerCase())) tags.push(r.tag);
 	}
 	return tags;
 }
 
 /** The tags whose column switch is on in this view, in settings order. */
 export function enabledTagColumns(get: (key: string) => unknown, rules: TagRule[]): string[] {
-	return columnableTags(rules).filter(tag => get(tagColumnKey(tag)) === true);
+	return columnableTags(rules).filter((tag) => get(tagColumnKey(tag)) === true);
 }
 
 /** Reads saved board choices; anything unusable falls back to the default, and the width is kept within 200-480. */
 export function readBoardState(get: (key: string) => unknown): BoardState {
 	const d = DEFAULT_BOARD_STATE;
-	const by = BOARD_BYS.find(b => b === get(BOARD_KEYS.by));
+	const by = BOARD_BYS.find((b) => b === get(BOARD_KEYS.by));
 	const showDone = get(BOARD_KEYS.showDone);
 	const width = get(BOARD_KEYS.columnWidth);
-	const rows = (Object.keys(rowOptions(by ?? d.by)) as GroupKey[]).find(r => r === get(BOARD_KEYS.rows));
+	const rows = (Object.keys(rowOptions(by ?? d.by)) as GroupKey[]).find((r) => r === get(BOARD_KEYS.rows));
 	return {
 		by: by ?? d.by,
 		showDone: typeof showDone === 'boolean' ? showDone : d.showDone,
@@ -101,8 +141,8 @@ function column(id: FixedColumnId, tasks: TaskRef[]): BoardColumn {
 
 /** The first of `tagColumns` (lower case) among the task's tags, if any. */
 function columnTagOf(t: TaskRef, tagColumns: string[]): string | undefined {
-	const tags = new Set(t.tags.map(tag => tag.replace(/^#/, '').toLowerCase()));
-	return tagColumns.map(tag => tag.toLowerCase()).find(tag => tags.has(tag));
+	const tags = new Set(t.tags.map((tag) => tag.replace(/^#/, '').toLowerCase()));
+	return tagColumns.map((tag) => tag.toLowerCase()).find((tag) => tags.has(tag));
 }
 
 function dateBucket(t: TaskRef, today: IsoDate): ColumnId {
@@ -119,40 +159,112 @@ function dateBucket(t: TaskRef, today: IsoDate): ColumnId {
  * `tagColumns`: the view's tags that get a column each on the status board, after In progress; an open task with one goes
  * there (the first listed wins) rather than To do, Next or In progress.
  */
-export function boardColumns(tasks: TaskRef[], by: BoardBy, today: IsoDate, rules: TagRule[], showDone: boolean, useMarker: boolean, markers: MarkerSettings = ALL_MARKERS, tagColumns: string[] = []): BoardColumn[] {
+export function boardColumns(
+	tasks: TaskRef[],
+	by: BoardBy,
+	today: IsoDate,
+	rules: TagRule[],
+	showDone: boolean,
+	useMarker: boolean,
+	markers: MarkerSettings = ALL_MARKERS,
+	tagColumns: string[] = [],
+): BoardColumn[] {
 	switch (by) {
 		case 'status': {
 			const hasInProgress = canMarkInProgress(rules, useMarker);
-			const tagged = new Map(tasks.filter(isOpen).map(t => [t, columnTagOf(t, tagColumns)] as const));
+			const tagged = new Map(tasks.filter(isOpen).map((t) => [t, columnTagOf(t, tagColumns)] as const));
 			const inTagColumn = (t: TaskRef) => tagged.get(t) !== undefined;
 			// A task both next and tagged in progress goes under In progress: work already started.
 			const inProgress = (t: TaskRef) => hasInProgress && t.inProgress && !inTagColumn(t);
 			const next = (t: TaskRef) => markers.next && t.next && !inProgress(t) && !inTagColumn(t);
-			const columns = [column('todo', tasks.filter(t => isOpen(t) && !inProgress(t) && !next(t) && !inTagColumn(t)))];
-			if (markers.next) columns.push(column('next', tasks.filter(t => isOpen(t) && next(t))));
-			if (hasInProgress) columns.push(column('in-progress', tasks.filter(t => isOpen(t) && inProgress(t))));
+			const columns = [
+				column(
+					'todo',
+					tasks.filter((t) => isOpen(t) && !inProgress(t) && !next(t) && !inTagColumn(t)),
+				),
+			];
+			if (markers.next)
+				columns.push(
+					column(
+						'next',
+						tasks.filter((t) => isOpen(t) && next(t)),
+					),
+				);
+			if (hasInProgress)
+				columns.push(
+					column(
+						'in-progress',
+						tasks.filter((t) => isOpen(t) && inProgress(t)),
+					),
+				);
 			for (const tag of tagColumns) {
 				const key = tag.toLowerCase();
-				columns.push({ id: `${TAG_PREFIX}${key}`, label: tag.charAt(0).toUpperCase() + tag.slice(1), tasks: tasks.filter(t => tagged.get(t) === key) });
+				columns.push({
+					id: `${TAG_PREFIX}${key}`,
+					label: tag.charAt(0).toUpperCase() + tag.slice(1),
+					tasks: tasks.filter((t) => tagged.get(t) === key),
+				});
 			}
-			if (markers.someday) columns.push(column('someday', tasks.filter(t => t.someday)));
-			if (markers.question) columns.push(column('question', tasks.filter(t => t.question)));
-			if (markers.idea) columns.push(column('idea', tasks.filter(t => t.idea)));
-			if (showDone) columns.push(column('done', tasks.filter(t => t.checked)));
+			if (markers.someday)
+				columns.push(
+					column(
+						'someday',
+						tasks.filter((t) => t.someday),
+					),
+				);
+			if (markers.question)
+				columns.push(
+					column(
+						'question',
+						tasks.filter((t) => t.question),
+					),
+				);
+			if (markers.idea)
+				columns.push(
+					column(
+						'idea',
+						tasks.filter((t) => t.idea),
+					),
+				);
+			if (showDone)
+				columns.push(
+					column(
+						'done',
+						tasks.filter((t) => t.checked),
+					),
+				);
 			return columns;
 		}
 		case 'priority': {
 			const open = tasks.filter(isOpen);
-			const levels = priorityLevels(rules).flatMap(level => {
+			const levels = priorityLevels(rules).flatMap((level) => {
 				const id = PRIORITY_IDS[level];
-				return id ? [column(id, open.filter(t => t.priority === level))] : [];
+				return id
+					? [
+							column(
+								id,
+								open.filter((t) => t.priority === level),
+							),
+						]
+					: [];
 			});
-			return [...levels, column('none', open.filter(t => t.priority === 0))];
+			return [
+				...levels,
+				column(
+					'none',
+					open.filter((t) => t.priority === 0),
+				),
+			];
 		}
 		case 'date': {
 			const open = tasks.filter(isOpen);
 			const ids: FixedColumnId[] = ['overdue', 'today', 'this-week', 'later', 'undated'];
-			return ids.map(id => column(id, open.filter(t => dateBucket(t, today) === id)));
+			return ids.map((id) =>
+				column(
+					id,
+					open.filter((t) => dateBucket(t, today) === id),
+				),
+			);
 		}
 	}
 }
@@ -186,7 +298,12 @@ export function dropAction(by: BoardBy, id: ColumnId, enabled: EnabledPeriods): 
 }
 
 /** The task line after its card is dropped on a column. Columns that need a date picker leave the line unchanged. */
-export function rewriteForColumn(line: string, by: BoardBy, id: ColumnId, ctx: { today: IsoDate; rules: TagRule[]; stampDone: boolean; useMarker: boolean; tagColumns?: string[] }): string {
+export function rewriteForColumn(
+	line: string,
+	by: BoardBy,
+	id: ColumnId,
+	ctx: { today: IsoDate; rules: TagRule[]; stampDone: boolean; useMarker: boolean; tagColumns?: string[] },
+): string {
 	const { today, rules, stampDone, useMarker, tagColumns = [] } = ctx;
 	if (by === 'priority') {
 		const level = PRIORITY_OF_ID[id];
@@ -202,7 +319,7 @@ export function rewriteForColumn(line: string, by: BoardBy, id: ColumnId, ctx: {
 	const untagged = tagColumns.length > 0 ? removeTags(line, tagColumns) : line;
 	const clear = (l: string) => setInProgress(l, false, rules, useMarker);
 	if (id.startsWith(TAG_PREFIX)) {
-		const tag = tagColumns.find(t => t.toLowerCase() === id.slice(TAG_PREFIX.length));
+		const tag = tagColumns.find((t) => t.toLowerCase() === id.slice(TAG_PREFIX.length));
 		return tag === undefined ? line : addTag(setOpenMarker(clear(reopenTask(untagged)), ' '), tag);
 	}
 	switch (id) {

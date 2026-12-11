@@ -1,7 +1,5 @@
-import { addDays, weekday } from './dates';
-import type { IsoDate } from './dates';
-import { ALL_PERIODS, PERIOD_ORDER, parsePeriodKey, periodOf } from './periods';
-import type { EnabledPeriods, PeriodKind } from './periods';
+import { addDays, weekday, type IsoDate } from './dates';
+import { ALL_PERIODS, PERIOD_ORDER, parsePeriodKey, periodOf, type EnabledPeriods, type PeriodKind } from './periods';
 
 export interface DateOption {
 	label: string;
@@ -49,7 +47,11 @@ export const CURRENT_PERIOD_LABELS: Record<PeriodKind, string> = {
 
 /** The period of each enabled kind that holds `today`, smallest first; for jumping to their notes. */
 export function currentPeriods(today: IsoDate, enabled: EnabledPeriods = ALL_PERIODS): (DateOption & { kind: PeriodKind })[] {
-	return PERIOD_ORDER.filter((kind) => enabled[kind]).map((kind) => ({ kind, label: CURRENT_PERIOD_LABELS[kind], key: periodOf(kind, today).key }));
+	return PERIOD_ORDER.filter((kind) => enabled[kind]).map((kind) => ({
+		kind,
+		label: CURRENT_PERIOD_LABELS[kind],
+		key: periodOf(kind, today).key,
+	}));
 }
 
 /**

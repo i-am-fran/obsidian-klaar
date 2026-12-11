@@ -26,7 +26,11 @@ describe('groupByNote', () => {
 		expect(group?.headings.map((h) => h.heading)).toEqual([null, 'Plan']);
 	});
 	test('a heading that repeats the note name is dropped, so its tasks join the ones above any heading', () => {
-		const [group] = groupByNote([task('Klaar tag check.md', 1, 'Klaar tag check'), task('Klaar tag check.md', 4, 'klaar tag check'), task('Klaar tag check.md', 7, 'Plan')]);
+		const [group] = groupByNote([
+			task('Klaar tag check.md', 1, 'Klaar tag check'),
+			task('Klaar tag check.md', 4, 'klaar tag check'),
+			task('Klaar tag check.md', 7, 'Plan'),
+		]);
 		expect(group?.headings.map((h) => h.heading)).toEqual([null, 'Plan']);
 		expect(group?.headings[0]?.tasks.map((t) => t.line)).toEqual([1, 4]);
 	});

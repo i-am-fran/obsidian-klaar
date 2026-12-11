@@ -35,7 +35,9 @@ function formatOf(formats: NoteFormats, kind: PeriodKind): string {
 function formatParts(key: string, fmt: string, format: DateFormatter): { dirs: string[]; name: string } | null {
 	const period = parsePeriodKey(key);
 	if (!period) return null;
-	const parts = format(period.start, fmt).split('/').filter((p) => p.trim() !== '');
+	const parts = format(period.start, fmt)
+		.split('/')
+		.filter((p) => p.trim() !== '');
 	return { dirs: parts.slice(0, -1), name: parts[parts.length - 1] ?? '' };
 }
 
@@ -88,7 +90,11 @@ export interface ImportedNoteSettings {
  */
 export function importNoteSettings(sources: NoteSource[]): ImportedNoteSettings | null {
 	if (sources.length === 0) return null;
-	const folders = sources.map((s) => cleanFolder(s.folder).split('/').filter((p) => p !== ''));
+	const folders = sources.map((s) =>
+		cleanFolder(s.folder)
+			.split('/')
+			.filter((p) => p !== ''),
+	);
 	const first = folders[0] ?? [];
 	let shared = first.length;
 	for (const parts of folders) {

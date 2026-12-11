@@ -1,15 +1,30 @@
 import type { Extension } from '@codemirror/state';
-import { Editor, EditorChange, MarkdownView, Notice, Plugin, TFile, WorkspaceLeaf, debounce } from 'obsidian';
+import { type Editor, type EditorChange, MarkdownView, Notice, Plugin, type TFile, type WorkspaceLeaf, debounce } from 'obsidian';
 import { CURRENT_PERIOD_LABELS } from './core/dateOptions';
 import { todayIso } from './core/dates';
 import { PERIOD_ORDER, adjacentPeriod, periodOf, type Period, type PeriodKind } from './core/periods';
-import { DEFAULT_SETTINGS, KlaarSettings, KlaarSettingTab } from './settings';
+import { DEFAULT_SETTINGS, type KlaarSettings, KlaarSettingTab } from './settings';
 import { TaskIndex } from './obsidian/taskIndex';
 import { openPeriodNote, periodOfFile } from './obsidian/periodNotes';
 import { movesPhysically, placeInPeriodNote } from './obsidian/moveTask';
 import { blockForPeriodNote, blocksForLines, openTopLevelBlocks, type TaskBlock } from './core/taskMove';
 import { DEFAULT_TAG_RULES, canMarkInProgress, cyclePriorityTag, normaliseTagRules, toggleInProgress } from './core/tagRules';
-import { appendBlock, markersOf, moveDoneToSection, outdentBlock, parseTaskLine, plainLineToTask, prependBlock, setSchedule, taskBlockEnd, toggleCancelled, toggleIdea, toggleNext, toggleQuestion, toggleSomeday } from './core/taskLine';
+import {
+	appendBlock,
+	markersOf,
+	moveDoneToSection,
+	outdentBlock,
+	parseTaskLine,
+	plainLineToTask,
+	prependBlock,
+	setSchedule,
+	taskBlockEnd,
+	toggleCancelled,
+	toggleIdea,
+	toggleNext,
+	toggleQuestion,
+	toggleSomeday,
+} from './core/taskLine';
 import { sortOrderLabels, sortTaskLists } from './core/taskSort';
 import { confirm } from './ui/confirmModal';
 import { flashLineExtension } from './ui/flashLine';
@@ -41,12 +56,16 @@ export default class KlaarPlugin extends Plugin {
 	readonly rebuildIndex = debounce(() => void this.index.build(), 500, true);
 	/** Registered once; its contents are swapped when display settings change (new plugin instances, so editors redraw). */
 	private readonly editorExtensions: Extension[] = [];
-	private readonly refreshEditors = debounce(() => {
-		this.editorExtensions.splice(0, this.editorExtensions.length, ...this.buildEditorExtensions());
-		this.app.workspace.updateOptions();
-	}, 300, true);
+	private readonly refreshEditors = debounce(
+		() => {
+			this.editorExtensions.splice(0, this.editorExtensions.length, ...this.buildEditorExtensions());
+			this.app.workspace.updateOptions();
+		},
+		300,
+		true,
+	);
 
-	async onload() {
+	async onload(): Promise<void> {
 		await this.loadSettings();
 		this.applyCheckboxIcons();
 		this.addSettingTab(new KlaarSettingTab(this.app, this));
@@ -123,13 +142,15 @@ export default class KlaarPlugin extends Plugin {
 			id: 'toggle-question',
 			name: 'Toggle question',
 			icon: 'circle-help',
-			editorCheckCallback: (checking, editor) => this.settings.questionMarker && this.rewriteSelectedTasks(editor, checking, toggleQuestion, line => plainLineToTask(line, '?')),
+			editorCheckCallback: (checking, editor) =>
+				this.settings.questionMarker && this.rewriteSelectedTasks(editor, checking, toggleQuestion, (line) => plainLineToTask(line, '?')),
 		});
 		this.addCommand({
 			id: 'toggle-idea',
 			name: 'Toggle idea',
 			icon: 'lightbulb',
-			editorCheckCallback: (checking, editor) => this.settings.ideaMarker && this.rewriteSelectedTasks(editor, checking, toggleIdea, line => plainLineToTask(line, 'I')),
+			editorCheckCallback: (checking, editor) =>
+				this.settings.ideaMarker && this.rewriteSelectedTasks(editor, checking, toggleIdea, (line) => plainLineToTask(line, 'I')),
 		});
 		this.addCommand({
 			id: 'toggle-cancelled',
@@ -141,7 +162,8 @@ export default class KlaarPlugin extends Plugin {
 			id: 'cycle-priority',
 			name: 'Cycle priority',
 			icon: 'flag',
-			editorCheckCallback: (checking, editor) => this.rewriteSelectedTasks(editor, checking, (line) => cyclePriorityTag(line, this.settings.tags)),
+			editorCheckCallback: (checking, editor) =>
+				this.rewriteSelectedTasks(editor, checking, (line) => cyclePriorityTag(line, this.settings.tags)),
 		});
 		this.addCommand({
 			id: 'move-done-tasks',
@@ -163,16 +185,27 @@ export default class KlaarPlugin extends Plugin {
 				if (!(view instanceof MarkdownView) || view.file !== file) return;
 				if (this.moveOpenTasks(view.editor, view.file, true)) {
 					menu.addItem((item) =>
-						item.setTitle('Move open tasks to…').setIcon('forward').onClick(() => this.moveOpenTasks(view.editor, view.file, false)),
+						item
+							.setTitle('Move open tasks to…')
+							.setIcon('forward')
+							.onClick(() => this.moveOpenTasks(view.editor, view.file, false)),
 					);
 				}
 				if (this.moveDoneTasks(view.editor, true)) {
 					menu.addItem((item) =>
-						item.setTitle('Move done tasks to the bottom').setIcon('list-checks').onClick(() => this.moveDoneTasks(view.editor, false)),
+						item
+							.setTitle('Move done tasks to the bottom')
+							.setIcon('list-checks')
+							.onClick(() => this.moveDoneTasks(view.editor, false)),
 					);
 				}
 				if (this.sortTasks(view.editor, true)) {
-					menu.addItem((item) => item.setTitle('Sort tasks').setIcon('arrow-down-wide-narrow').onClick(() => this.sortTasks(view.editor, false)));
+					menu.addItem((item) =>
+						item
+							.setTitle('Sort tasks')
+							.setIcon('arrow-down-wide-narrow')
+							.onClick(() => this.sortTasks(view.editor, false)),
+					);
 				}
 			}),
 		);
@@ -180,29 +213,46 @@ export default class KlaarPlugin extends Plugin {
 			this.app.workspace.on('editor-menu', (menu, editor, ctx) => {
 				if (this.moveDoneTasks(editor, true)) {
 					menu.addItem((item) =>
-						item.setTitle('Move done tasks to the bottom').setIcon('list-checks').onClick(() => this.moveDoneTasks(editor, false)),
+						item
+							.setTitle('Move done tasks to the bottom')
+							.setIcon('list-checks')
+							.onClick(() => this.moveDoneTasks(editor, false)),
 					);
 				}
 				if (this.sortTasks(editor, true)) {
-					menu.addItem((item) => item.setTitle('Sort tasks').setIcon('arrow-down-wide-narrow').onClick(() => this.sortTasks(editor, false)));
+					menu.addItem((item) =>
+						item
+							.setTitle('Sort tasks')
+							.setIcon('arrow-down-wide-narrow')
+							.onClick(() => this.sortTasks(editor, false)),
+					);
 				}
 				if (!this.cursorOnTask(editor)) return;
 				const file = ctx.file;
 				if (file) {
 					menu.addItem((item) =>
-						item.setTitle('Send task to…').setIcon('forward').onClick(() => {
-							const blocks = blocksForLines(this.editorLines(editor), this.selectedLines(editor), markersOf(this.settings));
-							this.pickAndSend(editor, file, blocks);
-						}),
+						item
+							.setTitle('Send task to…')
+							.setIcon('forward')
+							.onClick(() => {
+								const blocks = blocksForLines(this.editorLines(editor), this.selectedLines(editor), markersOf(this.settings));
+								this.pickAndSend(editor, file, blocks);
+							}),
 					);
 				}
 				menu.addItem((item) =>
-					item.setTitle('Schedule task…').setIcon('calendar-arrow-up').onClick(() => this.scheduleTaskUnderCursor(editor)),
+					item
+						.setTitle('Schedule task…')
+						.setIcon('calendar-arrow-up')
+						.onClick(() => this.scheduleTaskUnderCursor(editor)),
 				);
 				const path = ctx.file?.path;
 				if (path !== undefined) {
 					menu.addItem((item) =>
-						item.setTitle('Move task to note…').setIcon('file-input').onClick(() => this.moveTaskUnderCursor(editor, path)),
+						item
+							.setTitle('Move task to note…')
+							.setIcon('file-input')
+							.onClick(() => this.moveTaskUnderCursor(editor, path)),
 					);
 				}
 				const cancelled = parseTaskLine(editor.getLine(editor.getCursor().line), markersOf(this.settings))?.cancelled ?? false;
@@ -216,7 +266,10 @@ export default class KlaarPlugin extends Plugin {
 		);
 
 		this.index = new TaskIndex(this.app, () => this.settings);
-		this.registerView(VIEW_TYPE_CALENDAR, (leaf: WorkspaceLeaf) => new CalendarView(leaf, { index: this.index, getSettings: () => this.settings }));
+		this.registerView(
+			VIEW_TYPE_CALENDAR,
+			(leaf: WorkspaceLeaf) => new CalendarView(leaf, { index: this.index, getSettings: () => this.settings }),
+		);
 		this.addRibbonIcon('calendar', 'Open calendar', () => void this.activateCalendar());
 		this.addCommand({
 			id: 'review-overdue',
@@ -239,7 +292,10 @@ export default class KlaarPlugin extends Plugin {
 					return true;
 				},
 			});
-			for (const [step, delta] of [['previous', -1], ['next', 1]] as const) {
+			for (const [step, delta] of [
+				['previous', -1],
+				['next', 1],
+			] as const) {
 				this.addCommand({
 					id: `open-${step}-${kind}`,
 					name: `Open ${step} ${kind}'s note`,
@@ -257,7 +313,11 @@ export default class KlaarPlugin extends Plugin {
 		this.registerBasesView(BASES_VIEW_TASKS, tasksViewRegistration({ index: this.index, getSettings: () => this.settings }));
 		this.registerBasesView(BASES_VIEW_BOARD, boardViewRegistration({ index: this.index, getSettings: () => this.settings }));
 
-		this.scheduled = new ScheduledSection(this.app, { index: this.index, getSettings: () => this.settings, save: () => void this.saveSettings() });
+		this.scheduled = new ScheduledSection(this.app, {
+			index: this.index,
+			getSettings: () => this.settings,
+			save: () => void this.saveSettings(),
+		});
 		this.app.workspace.onLayoutReady(() => {
 			this.index.register((ref) => this.registerEvent(ref));
 			void this.index.build();
@@ -267,24 +327,24 @@ export default class KlaarPlugin extends Plugin {
 		});
 	}
 
-	onunload() {
+	onunload(): void {
 		this.rebuildIndex.cancel();
 		this.scheduled.removeAll();
 		document.body.removeClass('klaar-checkboxes');
 	}
 
 	/** Turns Klaar's checkbox icons (styles.css) on or off to match the setting. */
-	applyCheckboxIcons() {
+	applyCheckboxIcons(): void {
 		document.body.toggleClass('klaar-checkboxes', this.settings.checkboxIcons);
 	}
 
-	private async openCalendarFirstTime() {
+	private async openCalendarFirstTime(): Promise<void> {
 		await this.activateCalendar();
 		this.settings.calendarOpened = true;
 		await this.saveSettings();
 	}
 
-	private async activateCalendar() {
+	private async activateCalendar(): Promise<void> {
 		const { workspace } = this.app;
 		const existing = workspace.getLeavesOfType(VIEW_TYPE_CALENDAR)[0];
 		const leaf = existing ?? workspace.getRightLeaf(false);
@@ -308,13 +368,17 @@ export default class KlaarPlugin extends Plugin {
 		return [...lines];
 	}
 
-	/** Applies `rewrite` to every task line under the cursor or selection, as one undo step. */
 	/** Rewrites each task line in the selection; `fromPlain`, when given, also turns lines that are not tasks into tasks (null leaves one alone). */
-	private rewriteSelectedTasks(editor: Editor, checking: boolean, rewrite: (line: string) => string, fromPlain?: (line: string) => string | null): boolean {
+	private rewriteSelectedTasks(
+		editor: Editor,
+		checking: boolean,
+		rewrite: (line: string) => string,
+		fromPlain?: (line: string) => string | null,
+	): boolean {
 		const changes: EditorChange[] = [];
 		for (const n of this.selectedLines(editor)) {
 			const line = editor.getLine(n);
-			const text = parseTaskLine(line, markersOf(this.settings)) ? rewrite(line) : fromPlain?.(line) ?? null;
+			const text = parseTaskLine(line, markersOf(this.settings)) ? rewrite(line) : (fromPlain?.(line) ?? null);
 			if (text === null) continue;
 			changes.push({ from: { line: n, ch: 0 }, to: { line: n, ch: line.length }, text });
 		}
@@ -339,7 +403,8 @@ export default class KlaarPlugin extends Plugin {
 	/** Sorts every task list in the note (see `sortTaskLists`), as one undo step. False when they are already in order. */
 	private sortTasks(editor: Editor, checking: boolean): boolean {
 		const markers = markersOf(this.settings);
-		const rewrite = (lines: string[]) => sortTaskLists(lines, { markers, rules: this.settings.tags, slashInProgress: this.settings.slashInProgress });
+		const rewrite = (lines: string[]) =>
+			sortTaskLists(lines, { markers, rules: this.settings.tags, slashInProgress: this.settings.slashInProgress });
 		return this.confirmRewrite(editor, checking, rewrite, {
 			title: 'Sort tasks?',
 			message: `Each task list in this note is ordered ${sortOrderLabels(markers).join(', ')}, higher priority first within each, then the earliest date, subtasks moving with their task. Undo puts it back.`,
@@ -351,7 +416,12 @@ export default class KlaarPlugin extends Plugin {
 	 * Applies `rewrite` to the whole note after the user confirms, as one undo step. False when it changes nothing. The
 	 * note is read again after the answer, so edits made while the prompt was open are not lost.
 	 */
-	private confirmRewrite(editor: Editor, checking: boolean, rewrite: (lines: string[]) => string[] | null, question: Parameters<typeof confirm>[1]): boolean {
+	private confirmRewrite(
+		editor: Editor,
+		checking: boolean,
+		rewrite: (lines: string[]) => string[] | null,
+		question: Parameters<typeof confirm>[1],
+	): boolean {
 		if (!rewrite(this.editorLines(editor))) return false;
 		if (checking) return true;
 		void confirm(this.app, question).then((yes) => {
@@ -421,7 +491,12 @@ export default class KlaarPlugin extends Plugin {
 			this.replaceLines(editor, lines, next);
 			return;
 		}
-		const target = await placeInPeriodNote(this.app, this.settings, key, blocks.map((b) => blockForPeriodNote(b.lines)));
+		const target = await placeInPeriodNote(
+			this.app,
+			this.settings,
+			key,
+			blocks.map((b) => blockForPeriodNote(b.lines)),
+		);
 		const moved = new Set(blocks.flatMap((b) => b.lines.map((_, i) => b.start + i)));
 		const kept = lines.filter((_, i) => !moved.has(i));
 		this.replaceLines(editor, lines, kept.length > 0 ? kept : ['']);
@@ -440,7 +515,7 @@ export default class KlaarPlugin extends Plugin {
 	}
 
 	/** Reschedules the task on the cursor line, through the user's own editor buffer. */
-	private scheduleTaskUnderCursor(editor: Editor) {
+	private scheduleTaskUnderCursor(editor: Editor): void {
 		const lineNumber = editor.getCursor().line;
 		openScheduleModal(this.app, this.settings.periods, (key) => {
 			const line = editor.getLine(lineNumber);
@@ -453,7 +528,7 @@ export default class KlaarPlugin extends Plugin {
 	 * target is written first, so a failed write leaves the task where it was; the removal goes through the editor, so it
 	 * can be undone there.
 	 */
-	private moveTaskUnderCursor(editor: Editor, sourcePath: string) {
+	private moveTaskUnderCursor(editor: Editor, sourcePath: string): void {
 		const start = editor.getCursor().line;
 		const raw = editor.getLine(start);
 		openNoteModal(this.app, sourcePath, (target) => {
@@ -469,7 +544,8 @@ export default class KlaarPlugin extends Plugin {
 				.process(target, (content) => (this.settings.moveTo === 'start' ? prependBlock(content, block) : appendBlock(content, block)))
 				.then(() => {
 					const to = end < editor.lineCount() ? { line: end, ch: 0 } : { line: end - 1, ch: editor.getLine(end - 1).length };
-					const from = end < editor.lineCount() || start === 0 ? { line: start, ch: 0 } : { line: start - 1, ch: editor.getLine(start - 1).length };
+					const from =
+						end < editor.lineCount() || start === 0 ? { line: start, ch: 0 } : { line: start - 1, ch: editor.getLine(start - 1).length };
 					editor.replaceRange('', from, to);
 					new Notice(`Moved to ${target.basename}.`);
 				})
@@ -477,7 +553,7 @@ export default class KlaarPlugin extends Plugin {
 		});
 	}
 
-	async loadSettings() {
+	async loadSettings(): Promise<void> {
 		const data = (await this.loadData()) as Partial<KlaarSettings> | null;
 		// Shallow merge, so `periods` and `sectionOpen` are merged on their own: older or partial data keeps the defaults.
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, data, {
@@ -489,7 +565,7 @@ export default class KlaarPlugin extends Plugin {
 		});
 	}
 
-	async saveSettings() {
+	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 	}
 
@@ -498,13 +574,13 @@ export default class KlaarPlugin extends Plugin {
 	}
 
 	/** Saves after a display setting changed: open editors redraw. */
-	async saveDisplaySettings() {
+	async saveDisplaySettings(): Promise<void> {
 		await this.saveSettings();
 		this.refreshEditors();
 	}
 
 	/** Saves after a tag rule changed: task meanings are re-read and open editors recoloured. */
-	async saveTagSettings() {
+	async saveTagSettings(): Promise<void> {
 		await this.saveSettings();
 		this.rebuildIndex();
 		this.refreshEditors();
