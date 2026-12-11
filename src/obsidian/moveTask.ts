@@ -4,7 +4,7 @@ import { blockAt, blockForPeriodNote, findBlock, insertLines, removeLines } from
 import type { TaskRef } from '../core/tasks';
 import type { KlaarSettings } from '../settings';
 import { editTask } from './editTask';
-import { ensurePeriodNote, periodNotePath, periodOfFile } from './periodNotes';
+import { ensurePeriodNote, periodOfFile } from './periodNotes';
 
 /** What a send did, so it can be undone. */
 export type SendRecord =
@@ -32,10 +32,10 @@ export async function placeInPeriodNote(app: App, settings: KlaarSettings, key: 
 export async function sendTask(app: App, settings: KlaarSettings, ref: Pick<TaskRef, 'path' | 'line' | 'raw'>, key: string): Promise<SendRecord | null> {
 	const source = app.vault.getFileByPath(ref.path);
 	if (!source) return null;
-	const targetPath = periodNotePath(settings.periodFolder, key);
-	if (!movesPhysically(source, settings) || targetPath === source.path) {
+	const inTarget = periodOfFile(source, settings.periodFolder)?.key === key;
+	if (!movesPhysically(source, settings) || inTarget) {
 		// In its own note already, the note is its date: just drop the link.
-		const next = targetPath === source.path ? null : key;
+		const next = inTarget ? null : key;
 		return rewriteTask(app, ref, (line) => setSchedule(line, next));
 	}
 

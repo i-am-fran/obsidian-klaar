@@ -8,7 +8,7 @@ import { scheduleStatuses } from '../core/query';
 import { setSchedule } from '../core/taskLine';
 import { editTask } from '../obsidian/editTask';
 import { sendTaskWithNotice } from '../obsidian/moveTask';
-import { openPeriodNote, periodNotePath, periodOfFile } from '../obsidian/periodNotes';
+import { findPeriodNote, openPeriodNote, periodOfFile } from '../obsidian/periodNotes';
 import type { TaskIndex } from '../obsidian/taskIndex';
 import type { KlaarSettings } from '../settings';
 
@@ -112,7 +112,7 @@ export class CalendarView extends ItemView {
 
 	/** Note dot (a period note exists) and task status (open ring, or check when all done) under a day or week number. */
 	private addMarks(cell: HTMLElement, key: string, statuses: Statuses) {
-		const hasNote = this.app.vault.getFileByPath(periodNotePath(this.deps.getSettings().periodFolder, key)) !== null;
+		const hasNote = findPeriodNote(this.app, this.deps.getSettings(), key) !== null;
 		const status = statuses.get(key) ?? null;
 		if (!hasNote && status === null) return;
 		const marks = cell.createDiv({ cls: 'klaar-cal-marks' });

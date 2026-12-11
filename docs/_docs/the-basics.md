@@ -127,7 +127,7 @@ To change a task's priority quickly, use **Cycle priority**: it steps `#p3` → 
 
 Journal notes are your day, week, month, quarter and year notes. When you open one, Klaar shows the tasks planned for it above your own text. The plans cascade: a week note shows the month around it and each day inside it, so the bigger plans are there every time you plan.
 
-Each note is named after its period and lives in your journal notes folder: `Daily/2026-10-23.md`, `Daily/2026-W43.md`, `Daily/2026-10.md`, `Daily/2026-Q4.md` and `Daily/2026.md`. When you open one that doesn't exist yet, Klaar asks before creating it.
+Each note is named after its period and lives in your journal notes folder: `Daily/2026-10-23.md`, `Daily/2026-W43.md`, `Daily/2026-10.md`, `Daily/2026-Q4.md` and `Daily/2026.md`, or in subfolders such as `Daily/2026/10/2026-10-23.md` if you set a note format. When you open one that doesn't exist yet, Klaar asks before creating it.
 
 A journal note shows:
 

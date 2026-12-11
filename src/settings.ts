@@ -1,5 +1,9 @@
 import { App, Notice, PluginSettingTab, type Setting, type TFile, type SettingDefinition, type SettingDefinitionItem, type SettingDefinitionList } from 'obsidian';
-import { cleanFolder } from './core/periodPaths';
+import { todayIso } from './core/dates';
+import { DEFAULT_NOTE_FORMATS, cleanFolder, formatProblem, importNoteSettings, type NoteFormats } from './core/periodPaths';
+import { periodOf } from './core/periods';
+import { formatDate, notePathFor, readNoteSources } from './obsidian/periodNotes';
+import { confirm } from './ui/confirmModal';
 import type { EnabledPeriods, PeriodKind } from './core/periods';
 import type { DateLabelStyle } from './core/dateLabels';
 import { DEFAULT_TAG_RULES, ROLE_LABELS, canMarkInProgress, type TagRole, type TagRule } from './core/tagRules';
@@ -36,6 +40,8 @@ export interface KlaarSettings {
 	moveTo: MovePosition;
 	/** Vault path of the template a new period note of each kind starts from; '' starts it empty. */
 	templates: Record<PeriodKind, string>;
+	/** Moment format of each kind's path below the journal folder (`YYYY/MM/YYYY-MM-DD`); its file name part is always the key. */
+	noteFormats: NoteFormats;
 }
 
 export type DoneStampStyle = 'muted' | 'hidden' | 'chip';
@@ -58,6 +64,7 @@ export const DEFAULT_SETTINGS: KlaarSettings = {
 	doneStamp: 'muted',
 	moveTo: 'end',
 	templates: { day: '', week: '', month: '', quarter: '', year: '' },
+	noteFormats: { ...DEFAULT_NOTE_FORMATS },
 };
 
 const PERIOD_TOGGLES: { kind: PeriodKind; name: string }[] = [
@@ -67,6 +74,8 @@ const PERIOD_TOGGLES: { kind: PeriodKind; name: string }[] = [
 	{ kind: 'quarter', name: 'Quarterly' },
 	{ kind: 'year', name: 'Yearly' },
 ];
+
+const KIND_NAMES = Object.fromEntries(PERIOD_TOGGLES.map(({ kind, name }) => [kind, name])) as Record<PeriodKind, string>;
 
 /** Control keys for the period toggles: `periods.day`, `periods.week`... */
 const PERIOD_KEY = 'periods.';
@@ -95,6 +104,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 						desc: 'Where your day, week, month, quarter and year notes live.',
 						control: { type: 'folder', key: 'periodFolder', placeholder: DEFAULT_SETTINGS.periodFolder, includeRoot: true },
 					},
+					...this.importRow(),
 					{
 						name: 'Add done date',
 						desc: 'Add the date when you tick a task.',
@@ -145,6 +155,10 @@ export class KlaarSettingTab extends PluginSettingTab {
 				items: [
 					...PERIOD_TOGGLES.flatMap(({ kind, name }) => this.periodRows(kind, name)),
 					{ name: 'Note templates', desc: 'A new journal note starts from its template, with {{title}}, {{date}} and {{date:FORMAT}} filled in.' },
+					{
+						name: 'Note formats',
+						desc: 'Where new journal notes go, as in Daily notes: YYYY/MM/YYYY-MM-DD puts them in year and month folders. Text in [brackets] is kept as written. The file name is always the date as Klaar writes it (2026-12-11, 2026-W50, 2026-12).',
+					},
 				],
 			},
 			{
@@ -199,7 +213,69 @@ export class KlaarSettingTab extends PluginSettingTab {
 			name: `${name} note template`,
 			control: { type: 'file', key: `${TEMPLATE_KEY}${kind}`, filter: (file: TFile) => file.extension === 'md' },
 		};
-		return [toggle, template];
+		const format: SettingDefinition = { name: `${name} note format`, searchable: false, render: (setting) => this.renderFormatRow(setting, kind) };
+		return [toggle, template, format];
+	}
+
+	/** A format field whose description shows where today's note goes, or what's wrong with the format. */
+	private renderFormatRow(setting: Setting, kind: PeriodKind): void {
+		const settings = this.plugin.settings;
+		const describe = () => {
+			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
+			setting.setDesc(problem ?? `Today's: ${notePathFor(settings, periodOf(kind, todayIso()).key)}`);
+			setting.descEl.toggleClass('mod-warning', problem !== null);
+		};
+		setting.addText((text) =>
+			text
+				.setPlaceholder(DEFAULT_NOTE_FORMATS[kind])
+				.setValue(settings.noteFormats[kind] === DEFAULT_NOTE_FORMATS[kind] ? '' : settings.noteFormats[kind])
+				.onChange(async (value) => {
+					settings.noteFormats[kind] = value.trim() || DEFAULT_NOTE_FORMATS[kind];
+					describe();
+					await this.plugin.saveSettings();
+				}),
+		);
+		describe();
+	}
+
+	/** "Use Daily notes settings" (or Periodic Notes'), when one of them is on. */
+	private importRow(): SettingDefinition[] {
+		const found = readNoteSources(this.app);
+		if (!found) return [];
+		return [
+			{
+				name: `Use ${found.from} settings`,
+				desc: `Copy the folder, note formats and templates from ${found.from}.`,
+				searchable: false,
+				render: (setting) => {
+					setting.addButton((button) => button.setButtonText('Copy').onClick(() => void this.importFrom(found.from, found.sources)));
+				},
+			},
+		];
+	}
+
+	private async importFrom(from: string, sources: Parameters<typeof importNoteSettings>[0]): Promise<void> {
+		const imported = importNoteSettings(sources);
+		if (!imported) return;
+		const kinds = Object.keys(imported.formats) as PeriodKind[];
+		const formats = kinds.map((kind) => `${KIND_NAMES[kind].toLowerCase()} ${imported.formats[kind] ?? ''}`).join(', ');
+		const message = `The journal notes folder becomes "${imported.folder || '/'}", with note formats ${formats}. Existing notes stay where they are.`;
+		const yes = await confirm(this.app, { title: `Use ${from} settings?`, message, action: 'Copy' });
+		if (!yes) return;
+
+		const settings = this.plugin.settings;
+		settings.periodFolder = imported.folder;
+		Object.assign(settings.noteFormats, imported.formats);
+		Object.assign(settings.templates, imported.templates);
+		await this.plugin.saveSettings();
+		this.plugin.rebuildIndex();
+		this.update();
+
+		const problems = kinds.flatMap((kind) => {
+			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
+			return problem ? [`${KIND_NAMES[kind]}: ${problem}`] : [];
+		});
+		new Notice(problems.length === 0 ? `Copied ${from} settings.` : `Copied ${from} settings. Klaar names notes its own way:\n${problems.join('\n')}`);
 	}
 
 	/**

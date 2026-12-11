@@ -38,7 +38,9 @@ Want every release as soon as it's out? Add `i-am-fran/obsidian-klaar` in the BR
 Klaar keeps your day, week, month, quarter and year notes in one folder, called `Daily` unless you change it. If your daily notes already live somewhere else, point Klaar there:
 
 1. Open **Settings** → **Klaar**.
-2. Change **Journal notes folder** to your folder.
+2. Change **Journal notes folder** to your folder, or press **Copy** next to **Use Daily notes settings**.
+
+Notes in year and month subfolders, like `Daily/2026/12/2026-12-11.md`, work too: set a [note format](docs.html#klaar-settings) such as `YYYY/MM/YYYY-MM-DD`.
 
 The calendar opens in the right sidebar the first time Klaar runs. Click today to open today's note. If it doesn't exist yet, Klaar asks before creating it.
 

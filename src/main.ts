@@ -5,7 +5,7 @@ import { todayIso } from './core/dates';
 import { PERIOD_ORDER, adjacentPeriod, periodOf, type Period, type PeriodKind } from './core/periods';
 import { DEFAULT_SETTINGS, KlaarSettings, KlaarSettingTab } from './settings';
 import { TaskIndex } from './obsidian/taskIndex';
-import { openPeriodNote, periodNotePath, periodOfFile } from './obsidian/periodNotes';
+import { openPeriodNote, periodOfFile } from './obsidian/periodNotes';
 import { movesPhysically, placeInPeriodNote } from './obsidian/moveTask';
 import { blockForPeriodNote, blocksForLines, openTopLevelBlocks, type TaskBlock } from './core/taskMove';
 import { DEFAULT_TAG_RULES, canMarkInProgress, cyclePriorityTag, normaliseTagRules, toggleInProgress } from './core/tagRules';
@@ -414,7 +414,7 @@ export default class KlaarPlugin extends Plugin {
 			new Notice('Those tasks changed. Try again.');
 			return;
 		}
-		const sameNote = periodNotePath(this.settings.periodFolder, key) === file.path;
+		const sameNote = periodOfFile(file, this.settings.periodFolder)?.key === key;
 		if (sameNote || !movesPhysically(file, this.settings)) {
 			const next = [...lines];
 			for (const b of blocks) next[b.start] = setSchedule(b.lines[0] as string, sameNote ? null : key);
@@ -483,6 +483,7 @@ export default class KlaarPlugin extends Plugin {
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, data, {
 			periods: { ...DEFAULT_SETTINGS.periods, ...data?.periods },
 			templates: { ...DEFAULT_SETTINGS.templates, ...data?.templates },
+			noteFormats: { ...DEFAULT_SETTINGS.noteFormats, ...data?.noteFormats },
 			sectionOpen: { ...data?.sectionOpen },
 			tags: normaliseTagRules(data?.tags ?? DEFAULT_TAG_RULES),
 		});

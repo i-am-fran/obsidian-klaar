@@ -30,11 +30,16 @@ All of Klaar's settings are in **Settings** → **Klaar**:
 | Tags | `#p1`, `#p2`, `#p3`, `#bugs` |
 | Period types | Daily, Weekly, Monthly, Yearly on; Quarterly off |
 | Period types: note templates | none, so new notes start empty |
+| Period types: note formats | flat in the folder (`YYYY-MM-DD`, `GGGG-[W]WW`, `YYYY-MM`, `YYYY-[Q]Q`, `YYYY`) |
 | Experimental: Questions with [?] | off |
 | Experimental: Ideas with [I] | off |
 | Experimental: Checkbox icons | off |
 
 **New and moved tasks go at** applies to every way a task lands in a note: **Move task to note…**, **Send task to…**, Review overdue and the **New task** button in the Klaar Table and Board. The top of the note is just below any frontmatter.
+
+**Note formats** put new journal notes in subfolders, written like the format in Obsidian's Daily notes settings. `YYYY/MM/YYYY-MM-DD` puts today's note in `Daily/2026/12/2026-12-11.md`, and `GGGG/MM/GGGG-[W]WW` puts a week note in the month of its Monday. Text in `[brackets]` is kept as written, so `[Weekly]/GGGG-[W]WW` gives week notes a folder of their own. The file name is always the date the way Klaar writes it, so `>[[2026-12-11]]` links keep working; below the field, Klaar shows where today's note goes, or what's wrong with the format. Notes you already have stay where they are, and Klaar finds a journal note in any folder below the journal notes folder.
+
+If you use the core Daily notes plugin or Periodic Notes, **Use Daily notes settings** (or **Use Periodic Notes settings**) copies their folder, formats and templates in one go.
 
 <!-- Screenshot: Settings → Klaar, showing the Tags list with colours and roles. Save as docs/assets/settings.png -->
 

@@ -91,7 +91,7 @@ Other ways to install:
 
 ## Settings
 
-In **Settings** → **Klaar** you choose the **Journal notes folder** (`Daily` by default), which period types you use, a template for each kind of new note, the extra markers, your tags and colours, and how dates look. The documentation lists [every setting and its default](https://i-am-fran.github.io/obsidian-klaar/docs.html#settings).
+In **Settings** → **Klaar** you choose the **Journal notes folder** (`Daily` by default), which period types you use, a template and a folder format for each kind of new note (`YYYY/MM/YYYY-MM-DD` and the like, or copied from Daily notes or Periodic Notes), the extra markers, your tags and colours, and how dates look. The documentation lists [every setting and its default](https://i-am-fran.github.io/obsidian-klaar/docs.html#settings).
 
 ## Themes
 

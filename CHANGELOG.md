@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.3
+
+- **Journal notes in subfolders.** Under Settings → Period types, each period type now has a note format, written like the format in Obsidian's Daily notes settings. `YYYY/MM/YYYY-MM-DD` puts today's note in `Daily/2026/12/2026-12-11.md`, and text in `[brackets]` is kept as written, so `[Weekly]/GGGG-[W]WW` gives week notes a folder of their own. The file name stays the date as Klaar writes it, so your `>[[…]]` links keep working. Below each format Klaar shows where today's note would go, or what's wrong with the format. Klaar now finds journal notes in any folder below the journal notes folder, and notes you already have stay where they are.
+- **Use your Daily notes or Periodic Notes settings.** If one of them is on, a **Copy** button next to the journal notes folder setting brings over its folder, formats and templates.
+
 ## 2026.12.2
 
 - Various mobile improvements and fixes.

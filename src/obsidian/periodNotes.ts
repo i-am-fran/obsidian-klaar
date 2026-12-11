@@ -1,12 +1,29 @@
 import { App, Notice, TFile, moment, type PaneType } from 'obsidian';
-import { fillTemplate } from '../core/noteTemplate';
-import { cleanFolder, periodKeyForPath, periodNotePath } from '../core/periodPaths';
-import { parsePeriodKey, type Period } from '../core/periods';
+import { fillTemplate, type DateFormatter } from '../core/noteTemplate';
+import { DEFAULT_NOTE_FORMATS, periodKeyForPath, periodNotePath, type NoteSource } from '../core/periodPaths';
+import { parsePeriodKey, type Period, type PeriodKind } from '../core/periods';
 import { addTaskLine } from '../core/taskLine';
 import type { KlaarSettings } from '../settings';
 import { confirmCreate } from '../ui/confirmModal';
 
-export { periodNotePath };
+/** Obsidian's moment, for note formats and templates. */
+export const formatDate: DateFormatter = (date, format) => moment(date).format(format);
+
+/** Where the note for `key` goes: the journal folder, then its kind's note format. */
+export function notePathFor(settings: KlaarSettings, key: string): string {
+	return periodNotePath(settings.periodFolder, key, settings.noteFormats, formatDate);
+}
+
+/**
+ * The note for `key`: where its format puts it, else a note with that name anywhere under the journal folder (one
+ * made before the format changed). Null when there is none.
+ */
+export function findPeriodNote(app: App, settings: KlaarSettings, key: string): TFile | null {
+	const atPath = app.vault.getFileByPath(notePathFor(settings, key));
+	if (atPath) return atPath;
+	const named = app.metadataCache.getFirstLinkpathDest(key, '');
+	return named && periodKeyForPath(named.path, settings.periodFolder) === key ? named : null;
+}
 
 /** The period a file represents, or null if it is not a period note in `folder`. */
 export function periodOfFile(file: TFile, folder: string): Period | null {
@@ -18,8 +35,7 @@ const warnedKeys = new Set<string>();
 
 /** Opens the period note for `key`; if missing, asks first, then creates the folder and an empty file. */
 export async function openPeriodNote(app: App, settings: KlaarSettings, key: string, newLeaf: PaneType | boolean = false): Promise<void> {
-	const path = periodNotePath(settings.periodFolder, key);
-	if (!app.vault.getFileByPath(path) && !(await confirmCreate(app, path))) return;
+	if (!findPeriodNote(app, settings, key) && !(await confirmCreate(app, notePathFor(settings, key)))) return;
 	const file = await ensurePeriodNote(app, settings, key);
 
 	const other = app.metadataCache.getFirstLinkpathDest(key, '');
@@ -38,13 +54,16 @@ export async function addTaskToPeriodNote(app: App, settings: KlaarSettings, key
 	return file.path;
 }
 
-/** The period note for `key`, created (with its folder) from its kind's template, or empty, if missing. */
+/** The period note for `key`, created (with its folders) from its kind's template, or empty, if missing. */
 export async function ensurePeriodNote(app: App, settings: KlaarSettings, key: string): Promise<TFile> {
-	const path = periodNotePath(settings.periodFolder, key);
-	const existing = app.vault.getFileByPath(path);
+	const existing = findPeriodNote(app, settings, key);
 	if (existing) return existing;
-	const folder = cleanFolder(settings.periodFolder);
-	if (folder !== '' && !app.vault.getFolderByPath(folder)) await app.vault.createFolder(folder);
+	const path = notePathFor(settings, key);
+	const parts = path.split('/').slice(0, -1);
+	for (let i = 1; i <= parts.length; i++) {
+		const folder = parts.slice(0, i).join('/');
+		if (!app.vault.getFolderByPath(folder)) await app.vault.createFolder(folder);
+	}
 	return app.vault.create(path, await initialContent(app, settings, key));
 }
 
@@ -59,5 +78,47 @@ async function initialContent(app: App, settings: KlaarSettings, key: string): P
 		return '';
 	}
 	const text = await app.vault.cachedRead(template);
-	return fillTemplate(text, period, new Date(), (date, format) => moment(date).format(format));
+	return fillTemplate(text, period, new Date(), formatDate);
+}
+
+/** Periodic Notes' settings key and default format for each kind. */
+const PERIODIC_KINDS: { kind: PeriodKind; key: string; format: string }[] = [
+	{ kind: 'day', key: 'daily', format: 'YYYY-MM-DD' },
+	{ kind: 'week', key: 'weekly', format: 'gggg-[W]ww' },
+	{ kind: 'month', key: 'monthly', format: 'YYYY-MM' },
+	{ kind: 'quarter', key: 'quarterly', format: 'YYYY-[Q]Q' },
+	{ kind: 'year', key: 'yearly', format: 'YYYY' },
+];
+
+interface PluginNoteSettings {
+	enabled?: boolean;
+	folder?: string;
+	format?: string;
+	template?: string;
+}
+
+/** Neither plugin's settings are public API, so every field is read as optional. */
+interface PluginHost {
+	internalPlugins?: { getPluginById?: (id: string) => { enabled?: boolean; instance?: { options?: PluginNoteSettings } } | undefined };
+	plugins?: { getPlugin?: (id: string) => { settings?: Record<string, PluginNoteSettings | undefined> } | null };
+}
+
+function source(kind: PeriodKind, settings: PluginNoteSettings, defaultFormat: string): NoteSource {
+	return { kind, folder: settings.folder ?? '', format: settings.format?.trim() || defaultFormat, template: settings.template ?? '' };
+}
+
+/** Folder, format and template per kind from Periodic Notes (its enabled kinds), else from the core Daily notes plugin, or null. */
+export function readNoteSources(app: App): { from: string; sources: NoteSource[] } | null {
+	const host = app as unknown as PluginHost;
+	const periodic = host.plugins?.getPlugin?.('periodic-notes')?.settings;
+	if (periodic) {
+		const sources = PERIODIC_KINDS.flatMap(({ kind, key, format }) => {
+			const s = periodic[key];
+			return s?.enabled ? [source(kind, s, format)] : [];
+		});
+		if (sources.length > 0) return { from: 'Periodic Notes', sources };
+	}
+	const daily = host.internalPlugins?.getPluginById?.('daily-notes');
+	if (daily?.enabled && daily.instance?.options) return { from: 'Daily notes', sources: [source('day', daily.instance.options, DEFAULT_NOTE_FORMATS.day)] };
+	return null;
 }
