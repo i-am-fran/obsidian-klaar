@@ -1,7 +1,7 @@
 {
 	"name": "obsidian-klaar",
 	"version": "2026.12.3",
-	"description": "Manage tasks everywhere, including periodic notes and bases.",
+	"description": "Manage tasks everywhere, including periodic notes and Bases.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {

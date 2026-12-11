@@ -2,8 +2,8 @@ import { type App, Notice } from 'obsidian';
 import { locateTaskLine, type TaskRef } from '../core/tasks';
 
 /**
- * The write path for a single task line (block moves go through moveTask.ts). Re-locates the line inside the atomic
- * read-modify-write; returns false (note untouched) if it can't be found.
+ * The write path for a single task line. Block moves write through moveTask.ts, taskMenu.ts and main.ts instead.
+ * Re-locates the line inside the atomic read-modify-write; returns false (note untouched) if it can't be found.
  */
 export async function editTask(
 	app: App,
