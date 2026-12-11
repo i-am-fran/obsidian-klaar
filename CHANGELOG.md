@@ -2,9 +2,9 @@
 
 ## 2026.12.3
 
-- **Journal notes in subfolders.** Settings → Journal notes now has a page for each period type, with its toggle, template and a new note format, written like the format in Obsidian's Daily notes settings. `YYYY/MM/YYYY-MM-DD` puts today's note in `Daily/2026/12/2026-12-11.md`, and text in `[brackets]` is kept as written, so `[Weekly]/GGGG-[W]WW` gives week notes a folder of their own. The file name stays the date as Klaar writes it, so your `>[[…]]` links keep working. Below the format Klaar shows where today's note would go, or what's wrong with it, and a type with a broken format gets a warning in the list. Klaar now finds journal notes in any folder below the journal notes folder, and notes you already have stay where they are.
-- **Settings are grouped by what they do:** Journal notes (folder and period types), Tasks, Markers (all five, the experimental ones included), Appearance (date labels, done date and checkbox icons). Tags now have their own page under Tasks, which says how many you have. The done date's look hides while done dates are off, and searching settings for words like "daily notes", "status" or "priority" finds the right one.
-- **Use your Daily notes or Periodic Notes settings.** If one of them is on, a **Copy** button next to the journal notes folder setting brings over its folder, formats and templates.
+- **Journal notes in subfolders.** Each period type now has a note format, like `YYYY/MM/YYYY-MM-DD` for `Daily/2026/12/2026-12-11.md`. File names stay the same, so your links keep working, and existing notes are still found.
+- **Copy your Daily notes or Periodic Notes settings** with one button.
+- **Tidier settings**, grouped into Journal notes, Tasks, Markers and Appearance, with a page for each period type and for tags.
 
 ## 2026.12.2
 
