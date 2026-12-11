@@ -86,6 +86,9 @@ const TAG_KEYS = new Set(['slashInProgress', 'nextMarker', 'somedayMarker', 'que
 /** Settings that only change how chips look (`saveDisplaySettings`). */
 const DISPLAY_KEYS = new Set(['dateLabels', 'doneStamp']);
 
+/** Other words people search for the markers by. */
+const MARKER_ALIASES = ['status', 'checkbox', 'task marker'];
+
 const FEEDBACK_URL = `mailto:iamfranrealm@icloud.com?subject=${encodeURIComponent('Klaar feedback')}`;
 const COFFEE_URL = 'https://www.buymeacoffee.com/iamfran';
 
@@ -98,85 +101,98 @@ export class KlaarSettingTab extends PluginSettingTab {
 		return [
 			{
 				type: 'group',
+				heading: 'Journal notes',
 				items: [
 					{
-						name: 'Journal notes folder',
-						desc: 'Where your day, week, month, quarter and year notes live.',
+						name: 'Folder',
+						desc: 'Where your day, week, month, quarter and year notes live, in this folder or below it.',
+						aliases: ['journal notes folder', 'daily notes', 'periodic notes', 'path', 'location'],
 						control: { type: 'folder', key: 'periodFolder', placeholder: DEFAULT_SETTINGS.periodFolder, includeRoot: true },
 					},
 					...this.importRow(),
+					...PERIOD_TOGGLES.map(({ kind, name }) => this.periodPage(kind, name)),
+				],
+			},
+			{
+				type: 'group',
+				heading: 'Tasks',
+				items: [
 					{
 						name: 'Add done date',
 						desc: 'Add the date when you tick a task.',
+						aliases: ['done stamp', 'completion date'],
 						control: { type: 'toggle', key: 'stampDone' },
-					},
-					{
-						name: 'Mark in progress with [/]',
-						desc: 'Off: use a tag with the in progress role.',
-						control: { type: 'toggle', key: 'slashInProgress' },
-					},
-					{
-						name: 'Mark next with [>]',
-						desc: 'Tasks to pick up next.',
-						control: { type: 'toggle', key: 'nextMarker' },
-					},
-					{
-						name: 'Mark someday with [<]',
-						desc: 'Parked tasks, kept out of scheduled sections and the calendar.',
-						control: { type: 'toggle', key: 'somedayMarker' },
 					},
 					{
 						name: 'New and moved tasks go at',
 						desc: 'In the note a task is moved or added to. The top is below any frontmatter.',
+						aliases: ['position', 'top', 'bottom', 'end'],
 						control: { type: 'dropdown', key: 'moveTo', options: { end: 'The end of the note', start: 'The top of the note' } },
 					},
 				],
 			},
 			{
 				type: 'group',
-				heading: 'Dates',
+				heading: 'Markers',
+				items: [
+					{
+						name: 'In progress with [/]',
+						desc: 'Off: use a tag with the in progress role.',
+						aliases: MARKER_ALIASES,
+						control: { type: 'toggle', key: 'slashInProgress' },
+					},
+					{
+						name: 'Next with [>]',
+						desc: 'Tasks to pick up next.',
+						aliases: MARKER_ALIASES,
+						control: { type: 'toggle', key: 'nextMarker' },
+					},
+					{
+						name: 'Someday with [<]',
+						desc: 'Parked tasks, kept out of scheduled sections and the calendar.',
+						aliases: MARKER_ALIASES,
+						control: { type: 'toggle', key: 'somedayMarker' },
+					},
+					{
+						name: 'Questions with [?]',
+						desc: 'Experimental. Questions to think about, parked like someday, with their own status and board column.',
+						aliases: MARKER_ALIASES,
+						control: { type: 'toggle', key: 'questionMarker' },
+					},
+					{
+						name: 'Ideas with [I]',
+						desc: 'Experimental. Ideas for later (capital I), parked like someday, with their own status and board column.',
+						aliases: MARKER_ALIASES,
+						control: { type: 'toggle', key: 'ideaMarker' },
+					},
+				],
+			},
+			{
+				type: 'group',
+				heading: 'Appearance',
 				items: [
 					{
 						name: 'Schedule labels',
 						desc: 'Hover shows the date as written.',
+						aliases: ['dates', 'date chips'],
 						control: { type: 'dropdown', key: 'dateLabels', options: { friendly: 'Friendly (Fri 23 Oct)', key: 'Date as written (2026-10-23)' } },
 					},
 					{
 						name: 'Done date',
 						desc: 'Display only; the note keeps the date.',
+						aliases: ['done stamp', 'dates'],
+						visible: () => this.plugin.settings.stampDone,
 						control: { type: 'dropdown', key: 'doneStamp', options: { muted: 'Small and muted', chip: 'Chip', hidden: 'Hidden' } },
-					},
-				],
-			},
-			...this.tagSection(),
-			{
-				type: 'group',
-				heading: 'Period types',
-				items: [
-					...PERIOD_TOGGLES.map(({ kind, name }) => this.periodPage(kind, name)),
-				],
-			},
-			{
-				type: 'group',
-				heading: 'Experimental',
-				items: [
-					{
-						name: 'Questions with [?]',
-						desc: 'Questions to think about, kept out of scheduled sections and the calendar, with their own status and board column.',
-						control: { type: 'toggle', key: 'questionMarker' },
-					},
-					{
-						name: 'Ideas with [I]',
-						desc: 'Ideas for later (capital I), kept out of scheduled sections and the calendar, with their own status and board column.',
-						control: { type: 'toggle', key: 'ideaMarker' },
 					},
 					{
 						name: 'Checkbox icons',
-						desc: 'An icon for each marker on any theme. Leave off if your theme draws its own (Minimal, Things…).',
+						desc: 'Experimental. An icon for each marker on any theme. Leave off if your theme draws its own (Minimal, Things…).',
+						aliases: MARKER_ALIASES,
 						control: { type: 'toggle', key: 'checkboxIcons' },
 					},
 				],
 			},
+			...this.tagSection(),
 			{
 				type: 'group',
 				heading: 'Support',
@@ -325,7 +341,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 			list,
 			{
 				type: 'group',
-				items: [{ name: 'Coloured tags', desc: 'Listed tags are coloured everywhere. A role sets priority or in progress. Any tag can be a board column (Configure view).' }],
+				items: [{ name: 'Coloured tags', aliases: ['priority', 'colours', 'colors', 'p1'], desc: 'Listed tags are coloured everywhere. A role sets priority or in progress. Any tag can be a board column (Configure view).' }],
 			},
 		];
 	}
@@ -384,7 +400,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 			if (key === 'checkboxIcons') this.plugin.applyCheckboxIcons();
 			if (key === 'periodFolder' || key.startsWith(PERIOD_KEY)) this.plugin.rebuildIndex();
 			// A period page shows its template and format only while the type is on.
-			if (key.startsWith(PERIOD_KEY)) this.update();
+			if (key.startsWith(PERIOD_KEY) || key === 'stampDone') this.update();
 		}
 	}
 }

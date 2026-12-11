@@ -46,7 +46,7 @@ The link reads as a small chip such as `Fri 23 Oct` or `Week 43`, red when the t
 | `- [<]` | someday |
 | `- [-]` | cancelled |
 
-Two more are experimental and off until you turn them on in **Settings** → **Klaar** → **Experimental**: `[?]` for a question and `[I]` for an idea. Both stay out of your day like someday tasks, and you find them under their own status in a Klaar Table or column on a board. Anything else, like `[!]`, isn't a Klaar task, and Klaar leaves it alone. Learn more: [The Basics](https://i-am-fran.github.io/obsidian-klaar/docs.html#the-basics).
+Two more are experimental and off until you turn them on in **Settings** → **Klaar** → **Markers**: `[?]` for a question and `[I]` for an idea. Both stay out of your day like someday tasks, and you find them under their own status in a Klaar Table or column on a board. Anything else, like `[!]`, isn't a Klaar task, and Klaar leaves it alone. Learn more: [The Basics](https://i-am-fran.github.io/obsidian-klaar/docs.html#the-basics).
 
 ### 2. With journal notes
 
@@ -91,11 +91,11 @@ Other ways to install:
 
 ## Settings
 
-In **Settings** → **Klaar** you choose the **Journal notes folder** (`Daily` by default), which period types you use, a template and a folder format for each kind of new note (`YYYY/MM/YYYY-MM-DD` and the like, or copied from Daily notes or Periodic Notes), the extra markers, your tags and colours, and how dates look. The documentation lists [every setting and its default](https://i-am-fran.github.io/obsidian-klaar/docs.html#settings).
+In **Settings** → **Klaar** you choose the journal notes **Folder** (`Daily` by default), which period types you use, a template and a folder format for each kind of new note (`YYYY/MM/YYYY-MM-DD` and the like, or copied from Daily notes or Periodic Notes), the extra markers, your tags and colours, and how dates look. The documentation lists [every setting and its default](https://i-am-fran.github.io/obsidian-klaar/docs.html#settings).
 
 ## Themes
 
-Klaar works with the default Obsidian theme and with Minimal, in light and dark mode. Most themes draw the same tick for every marker. Turn on **Settings** → **Klaar** → **Experimental** → **Checkbox icons**, and `[/]`, `[-]`, `[>]`, `[<]`, `[?]` and `[I]` each get their own icon. Leave it off if your theme already draws its own, like Minimal. I'll test and add support for more themes over time. If something looks off in yours, please [let me know](https://github.com/i-am-fran/obsidian-klaar/issues). With the Style Settings plugin you can also tune the tag pills and the date chip colours.
+Klaar works with the default Obsidian theme and with Minimal, in light and dark mode. Most themes draw the same tick for every marker. Turn on **Settings** → **Klaar** → **Appearance** → **Checkbox icons**, and `[/]`, `[-]`, `[>]`, `[<]`, `[?]` and `[I]` each get their own icon. Leave it off if your theme already draws its own, like Minimal. I'll test and add support for more themes over time. If something looks off in yours, please [let me know](https://github.com/i-am-fran/obsidian-klaar/issues). With the Style Settings plugin you can also tune the tag pills and the date chip colours.
 
 ## Support
 

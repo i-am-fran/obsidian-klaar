@@ -96,7 +96,7 @@ Besides open and done, Klaar understands a few more markers. Each one is a singl
 
 **Next** is an open task you want to pick up next; it gets its own column on the board. **Someday** parks a task: it leaves the scheduled sections, the calendar and the open-task filters until you bring it back. To switch a task quickly, use **Toggle in progress**, **Toggle next** or **Toggle someday** from the command palette.
 
-You can turn off **Mark in progress with [/]**, **Mark next with [>]** or **Mark someday with [<]** in **Settings** → **Klaar**. Klaar then leaves those lines alone. Questions and ideas are off until you turn them on; see [Park questions and ideas](#questions-ideas).
+You can turn off **In progress with [/]**, **Next with [>]** or **Someday with [<]** in **Settings** → **Klaar** → **Markers**. Klaar then leaves those lines alone. Questions and ideas are off until you turn them on; see [Park questions and ideas](#questions-ideas).
 
 Any other marker, like `[!]` or a lower-case `[i]`, isn't a Klaar task, and Klaar leaves the line alone.
 

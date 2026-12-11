@@ -19,8 +19,8 @@ function setup(over: Partial<KlaarSettings> = {}) {
 	const app = { internalPlugins: { getPluginById: () => undefined }, plugins: { getPlugin: () => null } };
 	const tab = new KlaarSettingTab(app as never, { settings } as never);
 	const groups = tab.getSettingDefinitions() as Item[];
-	const periodGroup = groups.find((g) => g.heading === 'Period types');
-	const pages = (periodGroup?.items ?? []) as unknown as SettingDefinitionPage[];
+	const periodGroup = groups.find((g) => g.heading === 'Journal notes');
+	const pages = (periodGroup?.items ?? []).filter((i) => i.type === 'page') as unknown as SettingDefinitionPage[];
 	return { settings, pages };
 }
 
@@ -69,5 +69,51 @@ describe('Period types settings', () => {
 		expect(value(pages[0]?.status)).toBe('warning');
 		settings.periods.day = false;
 		expect(value(pages[0]?.status)).toBeNull();
+	});
+});
+
+describe('Settings layout', () => {
+	function layout(over: Partial<KlaarSettings> = {}) {
+		const settings: KlaarSettings = { ...DEFAULT_SETTINGS, ...over };
+		const app = { internalPlugins: { getPluginById: () => undefined }, plugins: { getPlugin: () => null } };
+		const tab = new KlaarSettingTab(app as never, { settings } as never);
+		const groups = tab.getSettingDefinitions() as (Item & { aliases?: string[] })[];
+		const group = (heading: string) => (groups.find((g) => g.heading === heading)?.items ?? []) as (Item & { aliases?: string[] })[];
+		return { settings, groups, group };
+	}
+
+	it('groups settings by what they do', () => {
+		const { groups } = layout();
+		expect(groups.map((g) => g.heading)).toEqual(['Journal notes', 'Tasks', 'Markers', 'Appearance', 'Tags', undefined, 'Support']);
+	});
+
+	it('puts the folder and the period types together', () => {
+		const { group } = layout();
+		expect(group('Journal notes').map((i) => i.name)).toEqual(['Folder', 'Daily', 'Weekly', 'Monthly', 'Quarterly', 'Yearly']);
+	});
+
+	it('lists every marker in one group', () => {
+		const { group } = layout();
+		expect(group('Markers').map((i) => i.control?.key)).toEqual(['slashInProgress', 'nextMarker', 'somedayMarker', 'questionMarker', 'ideaMarker']);
+	});
+
+	it('keeps task behaviour and looks apart', () => {
+		const { group } = layout();
+		expect(group('Tasks').map((i) => i.control?.key)).toEqual(['stampDone', 'moveTo']);
+		expect(group('Appearance').map((i) => i.control?.key)).toEqual(['dateLabels', 'doneStamp', 'checkboxIcons']);
+	});
+
+	it('hides the done date look while done dates are off', () => {
+		const { group, settings } = layout();
+		const look = group('Appearance').find((i) => i.control?.key === 'doneStamp') as Item;
+		expect(isVisible(look)).toBe(true);
+		settings.stampDone = false;
+		expect(isVisible(look)).toBe(false);
+	});
+
+	it('finds the folder and markers by other words', () => {
+		const { group } = layout();
+		expect(group('Journal notes')[0]?.aliases).toEqual(expect.arrayContaining(['daily notes', 'periodic notes']));
+		expect(group('Markers')[0]?.aliases).toEqual(expect.arrayContaining(['status', 'checkbox']));
 	});
 });
