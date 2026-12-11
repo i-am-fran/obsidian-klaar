@@ -6,8 +6,16 @@ import { addTaskLine } from '../core/taskLine';
 import type { KlaarSettings } from '../settings';
 import { confirmCreate } from '../ui/confirmModal';
 
+/** The part of moment Klaar uses. */
+type MomentFn = (date: string | Date) => { format(format: string): string };
+
 /** Obsidian's moment, for note formats and templates. */
-export const formatDate: DateFormatter = (date, format) => moment(date).format(format);
+export const formatDate: DateFormatter = (date, format) => {
+	// Typed by hand: where moment's own types don't resolve (as in Obsidian's plugin scorecard) it is `any`, and every
+	// call through it is flagged as unsafe. Read at call time, as tests mock `obsidian` without it.
+	const typedMoment = moment as unknown as MomentFn;
+	return typedMoment(date).format(format);
+};
 
 /** Where the note for `key` goes: the journal folder, then its kind's note format. */
 export function notePathFor(settings: KlaarSettings, key: string): string {

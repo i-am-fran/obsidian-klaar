@@ -1380,7 +1380,7 @@ body {
 .klaar-review .klaar-review-targets {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	column-gap: var(--size-4-2);
+	gap: 0 var(--size-4-2);
 }
 
 .klaar-review button.klaar-review-target,
