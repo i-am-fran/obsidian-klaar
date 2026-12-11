@@ -111,6 +111,7 @@ npm run dev     # watch build to main.js
 npm run build   # type-check and production build
 npm test        # vitest
 npm run lint    # eslint
+npm run format  # prettier
 ```
 
 Changes are listed in the [changelog](CHANGELOG.md).
