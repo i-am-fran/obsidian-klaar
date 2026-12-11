@@ -8,9 +8,21 @@ describe('dateOptions', () => {
 	test('buildDateOptions order', () => {
 		const labels = buildDateOptions(today).map((o) => o.label);
 		expect(labels).toEqual([
-			'Today', 'Tomorrow',
-			'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday', 'Monday',
-			'This week', 'Next week', 'This month', 'Next month', 'This quarter', 'This year',
+			'Today',
+			'Tomorrow',
+			'Tuesday',
+			'Wednesday',
+			'Thursday',
+			'Friday',
+			'Saturday',
+			'Sunday',
+			'Monday',
+			'This week',
+			'Next week',
+			'This month',
+			'Next month',
+			'This quarter',
+			'This year',
 		]);
 	});
 
@@ -52,7 +64,11 @@ describe('dateOptions', () => {
 	test('word-prefix matches come before substring matches', () => {
 		const labels = matchDateOptions('th', today).map((o) => o.label);
 		expect(labels).toEqual([
-			'Thursday', 'This week', 'This month', 'This quarter', 'This year', // word prefix
+			'Thursday',
+			'This week',
+			'This month',
+			'This quarter',
+			'This year', // word prefix
 			'Next month', // substring only
 		]);
 	});

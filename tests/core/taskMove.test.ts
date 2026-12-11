@@ -1,5 +1,13 @@
 import { describe, expect, test } from 'vitest';
-import { blockAt, blockForPeriodNote, blocksForLines, findBlock, insertLines, openTopLevelBlocks, removeLines } from '../../src/core/taskMove';
+import {
+	blockAt,
+	blockForPeriodNote,
+	blocksForLines,
+	findBlock,
+	insertLines,
+	openTopLevelBlocks,
+	removeLines,
+} from '../../src/core/taskMove';
 
 const note = ['# Day', '- [ ] Call Sam >[[2026-08-14]]', '\t- [x] Find number', '\t- [ ] Book table', '- [ ] Other', ''];
 

@@ -44,7 +44,10 @@ export class ScheduledSection {
 		if (changed) this.realign();
 	});
 
-	constructor(private app: App, private deps: ScheduledSectionDeps) {}
+	constructor(
+		private app: App,
+		private deps: ScheduledSectionDeps,
+	) {}
 
 	/** Hooks the workspace and index events; `register` is the plugin's registerEvent. */
 	register(register: (ref: ReturnType<App['workspace']['on']>) => void): void {
@@ -123,7 +126,8 @@ export class ScheduledSection {
 				count,
 				open: id === 'child' ? this.openChildren.has(sectionKey) : (settings.sectionOpen[key] ?? defaultOpen(id)),
 				cls: id === 'overdue' ? ['klaar-section', 'is-overdue'] : ['klaar-section'],
-				action: id === 'overdue' ? { label: 'Review', onClick: () => openReviewModal(this.app, settings, this.deps.index.all()) } : undefined,
+				action:
+					id === 'overdue' ? { label: 'Review', onClick: () => openReviewModal(this.app, settings, this.deps.index.all()) } : undefined,
 				onToggle: (open) => {
 					if (id !== 'child') this.remember(key, open);
 					else if (open) this.openChildren.add(sectionKey);
@@ -145,7 +149,8 @@ export class ScheduledSection {
 				this.renderNotes(doneAcc.body, done, `${sectionKey}|done`, settings);
 			}
 		}
-		if (section.parentElement !== anchor.parent || section.nextElementSibling !== anchor.before) anchor.parent.insertBefore(section, anchor.before);
+		if (section.parentElement !== anchor.parent || section.nextElementSibling !== anchor.before)
+			anchor.parent.insertBefore(section, anchor.before);
 		this.align(section);
 	}
 
@@ -167,15 +172,21 @@ export class ScheduledSection {
 		if (!sizer?.hasClass('cm-sizer')) return;
 		this.sizerObserver.observe(sizer);
 		const line =
-			Array.from(sizer.querySelectorAll<HTMLElement>('.cm-content > .cm-line')).find((l) => l.offsetWidth > 0 && isPlainTextLine(Array.from(l.classList))) ??
-			sizer.querySelector<HTMLElement>('.cm-content');
+			Array.from(sizer.querySelectorAll<HTMLElement>('.cm-content > .cm-line')).find(
+				(l) => l.offsetWidth > 0 && isPlainTextLine(Array.from(l.classList)),
+			) ?? sizer.querySelector<HTMLElement>('.cm-content');
 		if (!line || line.offsetWidth === 0) return;
 		const style = (el: HTMLElement) => sizer.win.getComputedStyle(el);
 		const lineStyle = style(line);
 		const lineRect = line.getBoundingClientRect();
 		const column = textColumn(
 			{ left: sizer.getBoundingClientRect().left, paddingLeft: parseFloat(style(sizer).paddingLeft) || 0 },
-			{ left: lineRect.left, width: lineRect.width, paddingLeft: parseFloat(lineStyle.paddingLeft) || 0, paddingRight: parseFloat(lineStyle.paddingRight) || 0 },
+			{
+				left: lineRect.left,
+				width: lineRect.width,
+				paddingLeft: parseFloat(lineStyle.paddingLeft) || 0,
+				paddingRight: parseFloat(lineStyle.paddingRight) || 0,
+			},
 		);
 		if (!column) return;
 		section.addClass('is-aligned');

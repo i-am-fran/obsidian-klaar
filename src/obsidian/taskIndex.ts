@@ -14,7 +14,10 @@ export class TaskIndex extends Events {
 	private touched: Set<string> | null = null;
 	private readonly notify = debounce(() => this.trigger('updated'), 300, true);
 
-	constructor(private app: App, private getSettings: () => KlaarSettings) {
+	constructor(
+		private app: App,
+		private getSettings: () => KlaarSettings,
+	) {
 		super();
 	}
 
@@ -59,20 +62,24 @@ export class TaskIndex extends Events {
 	register(register: (ref: ReturnType<Events['on']>) => void): void {
 		const { vault, metadataCache } = this.app;
 		register(metadataCache.on('changed', (file, data, cache) => this.onChanged(file, data, cache)));
-		register(vault.on('delete', (file) => {
-			this.touched?.add(file.path);
-			if (this.byPath.delete(file.path)) this.notify();
-		}));
-		register(vault.on('rename', (file, oldPath) => {
-			this.touched?.add(oldPath);
-			this.byPath.delete(oldPath);
-			if (file instanceof TFile && file.extension === 'md') {
-				void this.app.vault.cachedRead(file).then((data) => {
-					this.store(file, data);
-					this.notify();
-				});
-			} else this.notify();
-		}));
+		register(
+			vault.on('delete', (file) => {
+				this.touched?.add(file.path);
+				if (this.byPath.delete(file.path)) this.notify();
+			}),
+		);
+		register(
+			vault.on('rename', (file, oldPath) => {
+				this.touched?.add(oldPath);
+				this.byPath.delete(oldPath);
+				if (file instanceof TFile && file.extension === 'md') {
+					void this.app.vault.cachedRead(file).then((data) => {
+						this.store(file, data);
+						this.notify();
+					});
+				} else this.notify();
+			}),
+		);
 	}
 
 	private extract(file: TFile, data: string, cache: CachedMetadata | null): TaskRef[] {
@@ -83,7 +90,17 @@ export class TaskIndex extends Events {
 		const settings = this.getSettings();
 		const period = periodOfFile(file, settings.periodFolder);
 		const headings = (cache?.headings ?? []).map((h) => ({ line: h.position.start.line, heading: h.heading }));
-		return extractTasks(file.path, data.split('\n'), taskLines, period, headings, settings.tags, settings.slashInProgress, markersOf(settings), parents);
+		return extractTasks(
+			file.path,
+			data.split('\n'),
+			taskLines,
+			period,
+			headings,
+			settings.tags,
+			settings.slashInProgress,
+			markersOf(settings),
+			parents,
+		);
 	}
 
 	/** A file's tasks, from its text and its current metadata cache. */

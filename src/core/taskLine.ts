@@ -40,7 +40,12 @@ export interface MarkerSettings {
 export const ALL_MARKERS: MarkerSettings = { next: true, someday: true, question: true, idea: true };
 
 /** The marker settings out of the plugin settings. */
-export function markersOf(settings: { nextMarker: boolean; somedayMarker: boolean; questionMarker: boolean; ideaMarker: boolean }): MarkerSettings {
+export function markersOf(settings: {
+	nextMarker: boolean;
+	somedayMarker: boolean;
+	questionMarker: boolean;
+	ideaMarker: boolean;
+}): MarkerSettings {
 	return { next: settings.nextMarker, someday: settings.somedayMarker, question: settings.questionMarker, idea: settings.ideaMarker };
 }
 

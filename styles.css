@@ -239,7 +239,10 @@ body {
 	min-height: 2.1em;
 	border-radius: var(--radius-m);
 	cursor: pointer;
-	transition: background-color var(--klaar-fast) ease-out, color var(--klaar-fast) ease-out, box-shadow var(--klaar-fast) ease-out;
+	transition:
+		background-color var(--klaar-fast) ease-out,
+		color var(--klaar-fast) ease-out,
+		box-shadow var(--klaar-fast) ease-out;
 }
 
 .klaar-cal-weeknum.klaar-cal-link {
@@ -402,7 +405,9 @@ body {
 	font-weight: var(--font-semibold);
 	text-align: left;
 	cursor: pointer;
-	transition: background-color var(--klaar-fast) ease-out, color var(--klaar-fast) ease-out;
+	transition:
+		background-color var(--klaar-fast) ease-out,
+		color var(--klaar-fast) ease-out;
 }
 
 @media (hover: hover) {
@@ -697,7 +702,10 @@ body {
 	padding: var(--size-2-2);
 	font: inherit;
 	color: var(--text-faint);
-	transition: opacity var(--klaar-fast) ease-out, color var(--klaar-fast) ease-out, scale var(--klaar-fast) ease-out;
+	transition:
+		opacity var(--klaar-fast) ease-out,
+		color var(--klaar-fast) ease-out,
+		scale var(--klaar-fast) ease-out;
 }
 
 .klaar-task-row > .klaar-task-source + .klaar-task-move {
@@ -1050,15 +1058,15 @@ body {
 
 /* Bases "Task board" view: columns and cards spaced like the native Kanban view, with its defaults as fallbacks.
    Like the native board, the view itself has no padding: the board brings its own. */
-.bases-view[data-view-type='klaar-board'] {
+.bases-view[data-view-type="klaar-board"] {
 	--bases-view-padding: 0;
 	--bases-embed-padding: 0;
 	--bases-embed-border-width: 0;
 	--bases-embed-height: 500px;
 }
 
-.workspace-leaf-content[data-type='markdown'] .block-language-base .bases-view[data-view-type='klaar-board'],
-.workspace-leaf-content[data-type='markdown'] .bases-embed .bases-view[data-view-type='klaar-board'] {
+.workspace-leaf-content[data-type="markdown"] .block-language-base .bases-view[data-view-type="klaar-board"],
+.workspace-leaf-content[data-type="markdown"] .bases-embed .bases-view[data-view-type="klaar-board"] {
 	min-height: var(--bases-embed-height, auto);
 }
 
@@ -1235,7 +1243,7 @@ body {
 	justify-content: flex-start;
 }
 
-.klaar-tag-setting .setting-item-control input[type='text'] {
+.klaar-tag-setting .setting-item-control input[type="text"] {
 	flex: 1 1 auto;
 	min-width: 0;
 }
@@ -1388,7 +1396,9 @@ body {
 	color: var(--text-normal);
 	font-size: var(--font-ui-small);
 	font-weight: var(--font-normal);
-	transition: background-color var(--klaar-fast) ease-out, color var(--klaar-fast) ease-out;
+	transition:
+		background-color var(--klaar-fast) ease-out,
+		color var(--klaar-fast) ease-out;
 }
 
 .klaar-review button.klaar-review-target:hover,

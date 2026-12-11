@@ -2,7 +2,23 @@ import { Notice, type BasesAllOptions, type BasesViewConfig, type BasesViewRegis
 import { todayIso } from '../core/dates';
 import { isOpen } from '../core/query';
 import { TASK_DRAG_MIME, parseDragPayload } from '../core/dragPayload';
-import { BOARD_BY_LABELS, BOARD_KEYS, DEFAULT_BOARD_STATE, boardColumns, boardRows, columnableTags, dropAction, enabledTagColumns, readBoardState, rewriteForColumn, rowOptions, tagColumnKey, visibleCards, type BoardBy, type BoardColumn } from '../core/taskBoard';
+import {
+	BOARD_BY_LABELS,
+	BOARD_KEYS,
+	DEFAULT_BOARD_STATE,
+	boardColumns,
+	boardRows,
+	columnableTags,
+	dropAction,
+	enabledTagColumns,
+	readBoardState,
+	rewriteForColumn,
+	rowOptions,
+	tagColumnKey,
+	visibleCards,
+	type BoardBy,
+	type BoardColumn,
+} from '../core/taskBoard';
 import { markersOf, setSchedule } from '../core/taskLine';
 import { TOOLBAR_KEY, filterTasks, readTableState, sortTasks, taskTags } from '../core/taskTable';
 import type { TaskRef } from '../core/tasks';
@@ -12,7 +28,15 @@ import { renderScheduleChip } from '../ui/dateChips';
 import { openScheduleModal } from '../ui/scheduleModal';
 import { renderAccordion } from '../ui/accordion';
 import { renderTaskText } from '../ui/tagHighlight';
-import { makeDraggable, makeOpenable, renderCheckbox, renderParentLabel, renderSubtaskProgress, renderTaskMenuButton, renderSourceLink } from '../ui/taskRow';
+import {
+	makeDraggable,
+	makeOpenable,
+	renderCheckbox,
+	renderParentLabel,
+	renderSubtaskProgress,
+	renderTaskMenuButton,
+	renderSourceLink,
+} from '../ui/taskRow';
 import { filterOptions, sortOptions } from './labels';
 import { TaskBasesView, type TasksViewDeps } from './taskBasesView';
 
@@ -39,7 +63,8 @@ class BoardView extends TaskBasesView {
 		const filtered = filterTasks(all, { ...table, status: 'all' }, query, today, this.noteName);
 		const sorted = sortTasks(filtered, table.sort, table.reverse, this.noteName);
 		const tagColumns = enabledTagColumns(this.get, settings.tags);
-		const columnsOf = (tasks: TaskRef[]) => boardColumns(tasks, state.by, today, settings.tags, state.showDone, settings.slashInProgress, markersOf(settings), tagColumns);
+		const columnsOf = (tasks: TaskRef[]) =>
+			boardColumns(tasks, state.by, today, settings.tags, state.showDone, settings.slashInProgress, markersOf(settings), tagColumns);
 		// The whole board's columns: the count, and whether a drop lands on the card's own column in any row.
 		const columns = columnsOf(sorted);
 		const rows = boardRows(sorted, state.rows, this.noteName);
@@ -67,7 +92,15 @@ class BoardView extends TaskBasesView {
 	}
 
 	/** One column of one row; `whole` is the same column across every row. */
-	private renderColumn(parent: HTMLElement, column: BoardColumn, whole: BoardColumn, key: string, by: BoardBy, settings: KlaarSettings, tagColumns: string[]): void {
+	private renderColumn(
+		parent: HTMLElement,
+		column: BoardColumn,
+		whole: BoardColumn,
+		key: string,
+		by: BoardBy,
+		settings: KlaarSettings,
+		tagColumns: string[],
+	): void {
 		const col = parent.createDiv({ cls: 'klaar-board-column' });
 		const header = col.createDiv({ cls: 'klaar-board-column-header' });
 		header.createSpan({ text: column.label, cls: 'klaar-board-column-title' });
@@ -103,7 +136,13 @@ class BoardView extends TaskBasesView {
 			if (whole.tasks.some((t) => t.path === ref.path && t.line === ref.line)) return;
 			const failed = () => new Notice("Couldn't update the task.");
 			if (action === 'rewrite') {
-				const ctx = { today: todayIso(), rules: settings.tags, stampDone: settings.stampDone, useMarker: settings.slashInProgress, tagColumns };
+				const ctx = {
+					today: todayIso(),
+					rules: settings.tags,
+					stampDone: settings.stampDone,
+					useMarker: settings.slashInProgress,
+					tagColumns,
+				};
 				editTask(this.app, ref, (line) => rewriteForColumn(line, by, column.id, ctx)).catch(failed);
 				return;
 			}

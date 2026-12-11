@@ -51,8 +51,7 @@ export function tagHighlightExtension(getRules: () => TagRule[]): Extension {
 			}
 		},
 		{
-			provide: (p) =>
-				EditorView.outerDecorations.of((view) => view.plugin(p)?.decorations ?? Decoration.none),
+			provide: (p) => EditorView.outerDecorations.of((view) => view.plugin(p)?.decorations ?? Decoration.none),
 		},
 	);
 }

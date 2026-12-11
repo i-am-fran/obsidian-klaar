@@ -1,5 +1,14 @@
 import { locateTaskLine, type TaskRef } from './tasks';
-import { ALL_MARKERS, indentWidth, isParked, outdentBlock, parseTaskLine, setSchedule, taskBlockEnd, type MarkerSettings } from './taskLine';
+import {
+	ALL_MARKERS,
+	indentWidth,
+	isParked,
+	outdentBlock,
+	parseTaskLine,
+	setSchedule,
+	taskBlockEnd,
+	type MarkerSettings,
+} from './taskLine';
 
 /** A task line and its subtasks: lines `start` up to (not including) `end`. */
 export interface TaskBlock {

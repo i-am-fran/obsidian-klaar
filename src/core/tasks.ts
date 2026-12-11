@@ -47,7 +47,17 @@ export interface TaskRef {
  * `markers`: whether `[>]`, `[<]`, `[?]` and `[I]` are tasks. `parents`: each list item's line to its parent item's line (none, or
  * negative, at the top of a list), so a task under another task, even through plain bullets, is a subtask.
  */
-export function extractTasks(path: string, lines: string[], taskLines: number[], notePeriod: Period | null, headings: HeadingPos[] = [], rules: TagRule[] = [], useMarker = false, markers: MarkerSettings = ALL_MARKERS, parents: ReadonlyMap<number, number> = new Map()): TaskRef[] {
+export function extractTasks(
+	path: string,
+	lines: string[],
+	taskLines: number[],
+	notePeriod: Period | null,
+	headings: HeadingPos[] = [],
+	rules: TagRule[] = [],
+	useMarker = false,
+	markers: MarkerSettings = ALL_MARKERS,
+	parents: ReadonlyMap<number, number> = new Map(),
+): TaskRef[] {
 	const tasks: TaskRef[] = [];
 	for (const line of taskLines) {
 		const raw = lines[line];
@@ -94,7 +104,11 @@ function indent(line: string | undefined): number {
  * get parent `-0`, which reads as line 0, and the indent check tells them apart from that item's children.
  */
 function taskAbove(line: number, lines: string[], parents: ReadonlyMap<number, number>, taskAt: Set<number>): number | null {
-	for (let child = line, p = parents.get(line); p !== undefined && p >= 0 && p < child && indent(lines[p]) < indent(lines[child]); child = p, p = parents.get(p)) {
+	for (
+		let child = line, p = parents.get(line);
+		p !== undefined && p >= 0 && p < child && indent(lines[p]) < indent(lines[child]);
+		child = p, p = parents.get(p)
+	) {
 		if (taskAt.has(p)) return p;
 	}
 	return null;

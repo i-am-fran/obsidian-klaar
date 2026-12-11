@@ -28,7 +28,10 @@ export function renderScheduleChip(app: App, settings: KlaarSettings, key: strin
 /** The done stamp as small muted text or a chip; null when it is hidden. */
 export function renderDoneStamp(settings: KlaarSettings, date: string): HTMLElement | null {
 	if (settings.doneStamp === 'hidden') return null;
-	const el = createSpan({ cls: settings.doneStamp === 'chip' ? 'klaar-chip klaar-done-chip' : 'klaar-done-muted', attr: { 'aria-label': `Done ${date}` } });
+	const el = createSpan({
+		cls: settings.doneStamp === 'chip' ? 'klaar-chip klaar-done-chip' : 'klaar-done-muted',
+		attr: { 'aria-label': `Done ${date}` },
+	});
 	setIcon(el.createSpan({ cls: 'klaar-chip-icon' }), 'check');
 	el.createSpan({ text: doneLabel(date, todayIso()) });
 	return el;
@@ -84,7 +87,13 @@ function buildDecorations(view: EditorView, app: App, settings: KlaarSettings): 
 				const b = line.from + done.to;
 				if (touched(a, b)) continue;
 				const el = () => renderDoneStamp(settings, done.date) ?? createSpan();
-				builder.add(a, b, settings.doneStamp === 'hidden' ? Decoration.replace({}) : Decoration.replace({ widget: new ElementWidget(`d|${settings.doneStamp}|${done.date}`, el) }));
+				builder.add(
+					a,
+					b,
+					settings.doneStamp === 'hidden'
+						? Decoration.replace({})
+						: Decoration.replace({ widget: new ElementWidget(`d|${settings.doneStamp}|${done.date}`, el) }),
+				);
 			}
 		}
 	}

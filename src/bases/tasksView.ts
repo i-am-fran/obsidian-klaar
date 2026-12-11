@@ -4,12 +4,30 @@ import { isOpen } from '../core/query';
 import { ruleFor } from '../core/tagRules';
 import { withoutTags } from '../core/taskFields';
 import { markersOf } from '../core/taskLine';
-import { COLUMN_KEYS, TOOLBAR_KEY, filterTasks, groupTasks, legacyKeysToSave, readColumns, readTableState, taskTags, type OptionalColumn } from '../core/taskTable';
+import {
+	COLUMN_KEYS,
+	TOOLBAR_KEY,
+	filterTasks,
+	groupTasks,
+	legacyKeysToSave,
+	readColumns,
+	readTableState,
+	taskTags,
+	type OptionalColumn,
+} from '../core/taskTable';
 import type { TaskRef } from '../core/tasks';
 import type { KlaarSettings } from '../settings';
 import { renderScheduleChip } from '../ui/dateChips';
 import { renderTag, renderTaskText } from '../ui/tagHighlight';
-import { makeDraggable, makeOpenable, renderCheckbox, renderParentLabel, renderSubtaskProgress, renderTaskMenuButton, renderSourceLink } from '../ui/taskRow';
+import {
+	makeDraggable,
+	makeOpenable,
+	renderCheckbox,
+	renderParentLabel,
+	renderSubtaskProgress,
+	renderTaskMenuButton,
+	renderSourceLink,
+} from '../ui/taskRow';
 import { filterOptions, sortOptions } from './labels';
 import { TaskBasesView, type TasksViewDeps } from './taskBasesView';
 
@@ -81,43 +99,70 @@ class TasksView extends TaskBasesView {
 		const isPriority = (tag: string) => ruleFor(tag, settings.tags)?.role.startsWith('priority-') ?? false;
 		const inColumn = (tag: string) => (isPriority(tag) ? shown.priority : shown.tags);
 		const all: Column[] = [
-			{ name: '', render: (cell, task) => {
-				cell.addClass('klaar-col-check');
-				renderCheckbox(cell, this.app, task, settings);
-			} },
-			{ name: 'Task', render: (cell, task) => {
-				cell.addClass('klaar-col-task');
-				makeOpenable(cell, this.app, task);
-				const noteTasks = this.deps.index.forPath(task.path);
-				renderParentLabel(cell, this.app, task, noteTasks);
-				const line = cell.createDiv({ cls: 'klaar-col-task-line' });
-				renderTaskText(line.createSpan(), withoutTags(task.text, inColumn), settings.tags, this.app, task.path);
-				renderSubtaskProgress(line, task, noteTasks);
-			} },
-			{ name: 'Date', render: (cell, task) => {
-				cell.addClass('klaar-col-date');
-				if (task.scheduleKey) cell.appendChild(renderScheduleChip(this.app, settings, task.scheduleKey, isOpen(task)));
-			} },
+			{
+				name: '',
+				render: (cell, task) => {
+					cell.addClass('klaar-col-check');
+					renderCheckbox(cell, this.app, task, settings);
+				},
+			},
+			{
+				name: 'Task',
+				render: (cell, task) => {
+					cell.addClass('klaar-col-task');
+					makeOpenable(cell, this.app, task);
+					const noteTasks = this.deps.index.forPath(task.path);
+					renderParentLabel(cell, this.app, task, noteTasks);
+					const line = cell.createDiv({ cls: 'klaar-col-task-line' });
+					renderTaskText(line.createSpan(), withoutTags(task.text, inColumn), settings.tags, this.app, task.path);
+					renderSubtaskProgress(line, task, noteTasks);
+				},
+			},
+			{
+				name: 'Date',
+				render: (cell, task) => {
+					cell.addClass('klaar-col-date');
+					if (task.scheduleKey) cell.appendChild(renderScheduleChip(this.app, settings, task.scheduleKey, isOpen(task)));
+				},
+			},
 			{ name: 'Status', optional: 'status', render: (cell, task) => cell.setText(statusText(task)) },
-			{ name: 'Priority', optional: 'priority', render: (cell, task) => {
-				cell.addClass('klaar-col-priority');
-				for (const tag of task.tags.filter(isPriority)) renderTag(cell, tag, settings.tags);
-			} },
-			{ name: 'Tags', optional: 'tags', render: (cell, task) => {
-				cell.addClass('klaar-col-tags');
-				for (const tag of task.tags.filter((t) => !isPriority(t))) renderTag(cell, tag, settings.tags);
-			} },
-			{ name: 'Note', render: (cell, task) => {
-				renderSourceLink(cell, this.app, task);
-			} },
-			{ name: 'Heading', optional: 'heading', render: (cell, task) => {
-				cell.addClass('klaar-col-heading');
-				cell.setText(task.heading ?? '');
-			} },
-			{ name: '', render: (cell, task) => {
-				cell.addClass('klaar-col-move');
-				renderTaskMenuButton(cell, this.app, task, settings);
-			} },
+			{
+				name: 'Priority',
+				optional: 'priority',
+				render: (cell, task) => {
+					cell.addClass('klaar-col-priority');
+					for (const tag of task.tags.filter(isPriority)) renderTag(cell, tag, settings.tags);
+				},
+			},
+			{
+				name: 'Tags',
+				optional: 'tags',
+				render: (cell, task) => {
+					cell.addClass('klaar-col-tags');
+					for (const tag of task.tags.filter((t) => !isPriority(t))) renderTag(cell, tag, settings.tags);
+				},
+			},
+			{
+				name: 'Note',
+				render: (cell, task) => {
+					renderSourceLink(cell, this.app, task);
+				},
+			},
+			{
+				name: 'Heading',
+				optional: 'heading',
+				render: (cell, task) => {
+					cell.addClass('klaar-col-heading');
+					cell.setText(task.heading ?? '');
+				},
+			},
+			{
+				name: '',
+				render: (cell, task) => {
+					cell.addClass('klaar-col-move');
+					renderTaskMenuButton(cell, this.app, task, settings);
+				},
+			},
 		];
 		return all.filter((c) => c.optional === undefined || shown[c.optional]);
 	}
@@ -131,9 +176,18 @@ function viewOptions(config: BasesViewConfig, deps: TasksViewDeps): BasesAllOpti
 		{
 			type: 'group',
 			displayName: 'Columns',
-			items: (Object.keys(COLUMN_LABELS) as OptionalColumn[]).map((c) => ({ type: 'toggle', key: COLUMN_KEYS[c], displayName: COLUMN_LABELS[c], default: false })),
+			items: (Object.keys(COLUMN_LABELS) as OptionalColumn[]).map((c) => ({
+				type: 'toggle',
+				key: COLUMN_KEYS[c],
+				displayName: COLUMN_LABELS[c],
+				default: false,
+			})),
 		},
-		{ type: 'group', displayName: 'Filters', items: filterOptions(true, taskTags(deps.index.all()), savedTag, markersOf(deps.getSettings())) },
+		{
+			type: 'group',
+			displayName: 'Filters',
+			items: filterOptions(true, taskTags(deps.index.all()), savedTag, markersOf(deps.getSettings())),
+		},
 		{ type: 'group', displayName: 'Sort and group', items: sortOptions(true) },
 	];
 }

@@ -122,6 +122,7 @@ export function readNoteSources(app: App): { from: string; sources: NoteSource[]
 		if (sources.length > 0) return { from: 'Periodic Notes', sources };
 	}
 	const daily = host.internalPlugins?.getPluginById?.('daily-notes');
-	if (daily?.enabled && daily.instance?.options) return { from: 'Daily notes', sources: [source('day', daily.instance.options, DEFAULT_NOTE_FORMATS.day)] };
+	if (daily?.enabled && daily.instance?.options)
+		return { from: 'Daily notes', sources: [source('day', daily.instance.options, DEFAULT_NOTE_FORMATS.day)] };
 	return null;
 }

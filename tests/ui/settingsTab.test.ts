@@ -12,10 +12,22 @@ vi.mock('obsidian', async () => {
 import type { SettingDefinitionPage } from 'obsidian';
 import { DEFAULT_SETTINGS, KlaarSettingTab, type KlaarSettings } from '../../src/settings';
 
-type Item = { type?: string; name?: string; heading?: string; items?: Item[]; control?: { key?: string }; visible?: boolean | (() => boolean) };
+type Item = {
+	type?: string;
+	name?: string;
+	heading?: string;
+	items?: Item[];
+	control?: { key?: string };
+	visible?: boolean | (() => boolean);
+};
 
 function setup(over: Partial<KlaarSettings> = {}) {
-	const settings: KlaarSettings = { ...DEFAULT_SETTINGS, noteFormats: { ...DEFAULT_SETTINGS.noteFormats }, periods: { ...DEFAULT_SETTINGS.periods }, ...over };
+	const settings: KlaarSettings = {
+		...DEFAULT_SETTINGS,
+		noteFormats: { ...DEFAULT_SETTINGS.noteFormats },
+		periods: { ...DEFAULT_SETTINGS.periods },
+		...over,
+	};
 	const app = { internalPlugins: { getPluginById: () => undefined }, plugins: { getPlugin: () => null } };
 	const tab = new KlaarSettingTab(app as never, { settings } as never);
 	const groups = tab.getSettingDefinitions() as Item[];
@@ -24,7 +36,7 @@ function setup(over: Partial<KlaarSettings> = {}) {
 	return { settings, pages };
 }
 
-const value = <T,>(v: T | (() => T) | undefined): T | undefined => (typeof v === 'function' ? (v as () => T)() : v);
+const value = <T>(v: T | (() => T) | undefined): T | undefined => (typeof v === 'function' ? (v as () => T)() : v);
 const isVisible = (item: Item) => value(item.visible) !== false;
 /** The setting rows on a period page, in order. */
 const rows = (page: SettingDefinitionPage) => (page.items as Item[]).flatMap((i) => (i.type === 'group' ? (i.items ?? []) : [i]));
@@ -94,7 +106,13 @@ describe('Settings layout', () => {
 
 	it('lists every marker in one group', () => {
 		const { group } = layout();
-		expect(group('Markers').map((i) => i.control?.key)).toEqual(['slashInProgress', 'nextMarker', 'somedayMarker', 'questionMarker', 'ideaMarker']);
+		expect(group('Markers').map((i) => i.control?.key)).toEqual([
+			'slashInProgress',
+			'nextMarker',
+			'somedayMarker',
+			'questionMarker',
+			'ideaMarker',
+		]);
 	});
 
 	it('keeps task behaviour and looks apart', () => {

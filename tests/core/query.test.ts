@@ -6,7 +6,27 @@ import type { MarkerFilter } from '../../src/core/query';
 import type { TaskRef } from '../../src/core/tasks';
 
 function task(text: string, scheduleKey: string | null, extra: Partial<TaskRef> = {}): TaskRef {
-	return { path: 'Other.md', line: 0, raw: `- [ ] ${text}`, checked: false, cancelled: false, someday: false, question: false, idea: false, next: false, text, scheduleKey, explicit: true, doneDate: null, inProgress: false, priority: 0, tags: [], heading: null, parent: null, ...extra };
+	return {
+		path: 'Other.md',
+		line: 0,
+		raw: `- [ ] ${text}`,
+		checked: false,
+		cancelled: false,
+		someday: false,
+		question: false,
+		idea: false,
+		next: false,
+		text,
+		scheduleKey,
+		explicit: true,
+		doneDate: null,
+		inProgress: false,
+		priority: 0,
+		tags: [],
+		heading: null,
+		parent: null,
+		...extra,
+	};
 }
 
 const day19 = task('day19', '2026-10-19');
@@ -27,7 +47,7 @@ function p(key: string): Period {
 	return period;
 }
 
-const texts = (groups: ReturnType<typeof scheduledFor>) => groups.map(g => [g.label, g.tasks.map(t => t.text)]);
+const texts = (groups: ReturnType<typeof scheduledFor>) => groups.map((g) => [g.label, g.tasks.map((t) => t.text)]);
 
 describe('scheduledFor', () => {
 	test('a day keeps its completed tasks listed, but not cancelled ones or other kinds of group', () => {
@@ -39,7 +59,12 @@ describe('scheduledFor', () => {
 	});
 	test('week: own schedule first, then days; skips checked and own-path tasks', () => {
 		const g = scheduledFor(all, p('2026-W43'), '2026-10-01', 'Notes/2026-W43.md');
-		expect(texts(g)).toEqual([['Scheduled', ['w43']], ['Scheduled this month', ['oct']], ['2026-10-19', ['day19']], ['2026-10-22', ['day22']]]);
+		expect(texts(g)).toEqual([
+			['Scheduled', ['w43']],
+			['Scheduled this month', ['oct']],
+			['2026-10-19', ['day19']],
+			['2026-10-22', ['day22']],
+		]);
 		expect(g[0]?.key).toBe('2026-W43');
 	});
 	test('month: groups by week', () => {
@@ -53,12 +78,15 @@ describe('scheduledFor', () => {
 	test('day: tasks scheduled to its week come after its own, labelled for the week', () => {
 		const sat = task('sat', '2026-10-24');
 		const g = scheduledFor([...all, sat], p('2026-10-22'), '2026-10-01', 'Notes/2026-10-22.md');
-		expect(texts(g)).toEqual([['Scheduled', ['day22']], ['Scheduled this week', ['w43']]]);
+		expect(texts(g)).toEqual([
+			['Scheduled', ['day22']],
+			['Scheduled this week', ['w43']],
+		]);
 		expect(g[1]?.key).toBe('2026-W43');
 	});
 	test('day: a week task shows on every day of that week, not on the next', () => {
-		expect(scheduledFor(all, p('2026-10-19'), '2026-10-01', 'x.md').map(x => x.label)).toContain('Scheduled this week');
-		expect(scheduledFor(all, p('2026-10-25'), '2026-10-01', 'x.md').map(x => x.label)).toContain('Scheduled this week');
+		expect(scheduledFor(all, p('2026-10-19'), '2026-10-01', 'x.md').map((x) => x.label)).toContain('Scheduled this week');
+		expect(scheduledFor(all, p('2026-10-25'), '2026-10-01', 'x.md').map((x) => x.label)).toContain('Scheduled this week');
 		expect(texts(scheduledFor(all, p('2026-10-26'), '2026-10-01', 'x.md'))).toEqual([['Scheduled this week', ['w44']]]);
 	});
 	test('day: the week group skips tasks living in the day note itself', () => {
@@ -69,7 +97,10 @@ describe('scheduledFor', () => {
 		const nov = task('nov', '2026-11');
 		// W44 runs 26 Oct - 1 Nov; its Thursday is 29 Oct, so it belongs to October.
 		const g = scheduledFor([...all, nov], p('2026-W44'), '2026-10-01', 'x.md');
-		expect(texts(g)).toEqual([['Scheduled', ['w44']], ['Scheduled this month', ['oct']]]);
+		expect(texts(g)).toEqual([
+			['Scheduled', ['w44']],
+			['Scheduled this month', ['oct']],
+		]);
 		expect(g[1]?.key).toBe('2026-10');
 	});
 	test('month: parent is the quarter when enabled, the year when not', () => {
@@ -83,7 +114,10 @@ describe('scheduledFor', () => {
 	test('year: no parent; with quarters off, rollup by month and a leftover quarter task gets its own group', () => {
 		const q4 = task('q4', '2026-Q4');
 		const g = scheduledFor([oct, q4, day22], p('2026'), '2026-01-01', 'x.md', { ...ALL_PERIODS, quarter: false });
-		expect(texts(g)).toEqual([['2026-10', ['oct', 'day22']], ['2026-Q4', ['q4']]]);
+		expect(texts(g)).toEqual([
+			['2026-10', ['oct', 'day22']],
+			['2026-Q4', ['q4']],
+		]);
 	});
 	test('day: with weeks off, parent is the month', () => {
 		const g = scheduledFor(all, p('2026-10-20'), '2026-10-01', 'x.md', { ...ALL_PERIODS, week: false });
@@ -91,19 +125,22 @@ describe('scheduledFor', () => {
 	});
 	test('today day note gets Overdue with ended periods only', () => {
 		const g = scheduledFor(all, p('2026-10-21'), '2026-10-21', 'Notes/2026-10-21.md');
-		expect(texts(g)).toEqual([['Scheduled this week', ['w43']], ['Overdue', ['day19', 'own']]]);
+		expect(texts(g)).toEqual([
+			['Scheduled this week', ['w43']],
+			['Overdue', ['day19', 'own']],
+		]);
 		expect(g[1]?.key).toBeNull();
 	});
 	test('no Overdue on a non-today day', () => {
-		expect(scheduledFor(all, p('2026-10-20'), '2026-10-21', 'x.md').map(x => x.label)).toEqual(['Scheduled this week']);
+		expect(scheduledFor(all, p('2026-10-20'), '2026-10-21', 'x.md').map((x) => x.label)).toEqual(['Scheduled this week']);
 	});
 	test('no Overdue on a non-day period', () => {
 		const g = scheduledFor(all, p('2026-W44'), '2026-10-26', 'x.md');
-		expect(g.map(x => x.label)).toEqual(['Scheduled', 'Scheduled this month']);
+		expect(g.map((x) => x.label)).toEqual(['Scheduled', 'Scheduled this month']);
 	});
 	test('week-in-quarter grouped by month via Thursday', () => {
 		const g = scheduledFor([task('a', '2026-W44'), task('b', '2026-W40')], p('2026-Q4'), '2026-01-01', 'x.md');
-		expect(g.map(x => x.label)).toEqual(['2026-10']);
+		expect(g.map((x) => x.label)).toEqual(['2026-10']);
 	});
 });
 
@@ -145,7 +182,7 @@ describe('matchesMarker', () => {
 	const urgent = task('urgent', null, { priority: 3 });
 	const both = task('both', null, { inProgress: true, priority: 1 });
 	const marked = [plain, going, urgent, both];
-	const run = (m: MarkerFilter) => marked.filter(t => matchesMarker(t, m)).map(t => t.text);
+	const run = (m: MarkerFilter) => marked.filter((t) => matchesMarker(t, m)).map((t) => t.text);
 	test('any', () => expect(run('any')).toEqual(['plain', 'going', 'urgent', 'both']));
 	test('in-progress', () => expect(run('in-progress')).toEqual(['going', 'both']));
 	test('priority', () => expect(run('priority')).toEqual(['urgent', 'both']));
@@ -162,7 +199,7 @@ describe('sortByMarkers', () => {
 			task('twoGoing', null, { priority: 2, inProgress: true }),
 			task('two', null, { priority: 2 }),
 		];
-		expect(sortByMarkers(tasks).map(t => t.text)).toEqual(['three', 'twoGoing', 'two', 'one', 'going', 'a', 'b']);
+		expect(sortByMarkers(tasks).map((t) => t.text)).toEqual(['three', 'twoGoing', 'two', 'one', 'going', 'a', 'b']);
 		expect(tasks[0]?.text).toBe('a');
 	});
 });
@@ -172,7 +209,9 @@ describe('next and someday', () => {
 	const someday = task('someday', '2026-10-19', { someday: true });
 	const somedayOld = task('somedayOld', '2026-10-01', { someday: true });
 	test('next shows like an open task; someday stays out of every group', () => {
-		expect(texts(scheduledFor([next, someday, somedayOld], p('2026-10-19'), '2026-10-19', 'Notes/2026-10-19.md'))).toEqual([['Scheduled', ['next']]]);
+		expect(texts(scheduledFor([next, someday, somedayOld], p('2026-10-19'), '2026-10-19', 'Notes/2026-10-19.md'))).toEqual([
+			['Scheduled', ['next']],
+		]);
 		expect(texts(scheduledFor([someday], p('2026-W43'), '2026-10-19', 'Notes/2026-W43.md'))).toEqual([]);
 	});
 	test('someday is never overdue', () => {
@@ -185,7 +224,9 @@ describe('next and someday', () => {
 	test('questions and ideas stay out like someday', () => {
 		const question = task('question', '2026-10-01', { question: true });
 		const idea = task('idea', '2026-10-19', { idea: true });
-		expect(texts(scheduledFor([next, question, idea], p('2026-10-19'), '2026-10-19', 'Notes/2026-10-19.md'))).toEqual([['Scheduled', ['next']]]);
+		expect(texts(scheduledFor([next, question, idea], p('2026-10-19'), '2026-10-19', 'Notes/2026-10-19.md'))).toEqual([
+			['Scheduled', ['next']],
+		]);
 		expect(isOpen(question)).toBe(false);
 		expect(isOpen(idea)).toBe(false);
 		expect(scheduleStatus([question, idea], '2026-10-19')).toBeNull();
@@ -193,21 +234,29 @@ describe('next and someday', () => {
 	test('marker filter and rank', () => {
 		expect(matchesMarker(next, 'next')).toBe(true);
 		expect(matchesMarker(day19, 'next')).toBe(false);
-		expect(sortByMarkers([day19, next]).map(t => t.text)).toEqual(['next', 'day19']);
+		expect(sortByMarkers([day19, next]).map((t) => t.text)).toEqual(['next', 'day19']);
 	});
 });
 
 describe('splitDone', () => {
 	test('splits open and ticked tasks, keeping order', () => {
-		const a = task('a', null), b = task('b', null, { checked: true }), c = task('c', null), d = task('d', null, { checked: true });
+		const a = task('a', null),
+			b = task('b', null, { checked: true }),
+			c = task('c', null),
+			d = task('d', null, { checked: true });
 		const { open, done } = splitDone([a, b, c, d]);
-		expect(open.map(t => t.text)).toEqual(['a', 'c']);
-		expect(done.map(t => t.text)).toEqual(['b', 'd']);
+		expect(open.map((t) => t.text)).toEqual(['a', 'c']);
+		expect(done.map((t) => t.text)).toEqual(['b', 'd']);
 	});
 	test('no done tasks gives an empty done list', () => expect(splitDone([task('a', null)]).done).toEqual([]));
 	test("a day's own group keeps its done tasks for the Done group", () => {
-		const groups = scheduledFor([task('open', '2026-10-19'), task('ticked', '2026-10-19', { checked: true })], parsePeriodKey('2026-10-19') as Period, '2026-10-19', 'Daily/2026-10-19.md');
-		const own = groups.find(g => g.label === 'Scheduled');
-		expect(splitDone(own?.tasks ?? []).done.map(t => t.text)).toEqual(['ticked']);
+		const groups = scheduledFor(
+			[task('open', '2026-10-19'), task('ticked', '2026-10-19', { checked: true })],
+			parsePeriodKey('2026-10-19') as Period,
+			'2026-10-19',
+			'Daily/2026-10-19.md',
+		);
+		const own = groups.find((g) => g.label === 'Scheduled');
+		expect(splitDone(own?.tasks ?? []).done.map((t) => t.text)).toEqual(['ticked']);
 	});
 });

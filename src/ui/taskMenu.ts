@@ -23,7 +23,9 @@ const QUICK: Record<string, string> = {
 /** The quick targets for today, leaving out period kinds turned off in settings. */
 export function quickTargets(settings: KlaarSettings): { label: string; key: string; icon: string }[] {
 	const options = buildDateOptions(todayIso(), settings.periods);
-	return Object.entries(QUICK).flatMap(([label, icon]) => options.filter((o) => o.label === label).map(({ key }) => ({ label, key, icon })));
+	return Object.entries(QUICK).flatMap(([label, icon]) =>
+		options.filter((o) => o.label === label).map(({ key }) => ({ label, key, icon })),
+	);
 }
 
 /**
@@ -34,12 +36,28 @@ export function showTaskMenu(evt: MouseEvent, app: App, ref: TaskRef, settings: 
 	const menu = new Menu();
 	const send = (key: string) => void sendTaskWithNotice(app, settings, ref, key).catch(() => new Notice("Couldn't move the task."));
 	for (const { label, key, icon } of quickTargets(settings)) {
-		menu.addItem((item) => item.setTitle(label).setIcon(icon).onClick(() => send(key)));
+		menu.addItem((item) =>
+			item
+				.setTitle(label)
+				.setIcon(icon)
+				.onClick(() => send(key)),
+		);
 	}
-	menu.addItem((item) => item.setTitle('Pick a date…').setIcon('calendar-search').onClick(() => openScheduleModal(app, settings.periods, send)));
+	menu.addItem((item) =>
+		item
+			.setTitle('Pick a date…')
+			.setIcon('calendar-search')
+			.onClick(() => openScheduleModal(app, settings.periods, send)),
+	);
 	menu.addSeparator();
-	menu.addItem((item) => item.setTitle('Move to note…').setIcon('file-input').onClick(() => moveToNote(app, ref, settings)));
-	const rewrite = (change: (line: string) => string) => void editTask(app, ref, change).catch(() => new Notice("Couldn't update the task."));
+	menu.addItem((item) =>
+		item
+			.setTitle('Move to note…')
+			.setIcon('file-input')
+			.onClick(() => moveToNote(app, ref, settings)),
+	);
+	const rewrite = (change: (line: string) => string) =>
+		void editTask(app, ref, change).catch(() => new Notice("Couldn't update the task."));
 	if (settings.somedayMarker) {
 		menu.addItem((item) =>
 			item
@@ -67,7 +85,9 @@ function moveToNote(app: App, ref: TaskRef, settings: KlaarSettings): void {
 				new Notice('That task changed since it was shown. Try again.');
 				return;
 			}
-			await app.vault.process(target, (content) => (settings.moveTo === 'start' ? prependBlock(content, block.lines) : appendBlock(content, block.lines)));
+			await app.vault.process(target, (content) =>
+				settings.moveTo === 'start' ? prependBlock(content, block.lines) : appendBlock(content, block.lines),
+			);
 			await app.vault.process(source, (content) => {
 				const lines = content.split('\n');
 				const now = blockAt(lines, ref);

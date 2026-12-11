@@ -16,7 +16,7 @@ Klaar is minimal on purpose. Your tasks stay plain Markdown checkboxes in your o
 
 It feels like part of Obsidian rather than an app inside an app. Journal notes are just notes and the calendar is a simple sidebar. When you want a table or a board of your tasks, Klaar plugs into Bases with two views, Klaar Table and Klaar Board, instead of inventing its own query language.
 
-In Dutch, *Klaar* means clear, and it's also what you say when something is done or ready.
+In Dutch, _Klaar_ means clear, and it's also what you say when something is done or ready.
 
 ## How it works
 
@@ -37,14 +37,14 @@ The link reads as a small chip such as `Fri 23 Oct` or `Week 43`, red when the t
   <img src="assets/screenshots/schedule-picker.webp" alt="Typing > after a task opens the date picker: Today, Tomorrow and the next seven days with their dates" width="49%">
 </p>
 
-| You write | It means |
-|---|---|
-| `- [ ]` | to do |
-| `- [x]` | done |
-| `- [/]` | in progress |
-| `- [>]` | next |
-| `- [<]` | someday |
-| `- [-]` | cancelled |
+| You write | It means    |
+| --------- | ----------- |
+| `- [ ]`   | to do       |
+| `- [x]`   | done        |
+| `- [/]`   | in progress |
+| `- [>]`   | next        |
+| `- [<]`   | someday     |
+| `- [-]`   | cancelled   |
 
 Two more are experimental and off until you turn them on in **Settings** → **Klaar** → **Markers**: `[?]` for a question and `[I]` for an idea. Both stay out of your day like someday tasks, and you find them under their own status in a Klaar Table or column on a board. Anything else, like `[!]`, isn't a Klaar task, and Klaar leaves it alone. Learn more: [The Basics](https://i-am-fran.github.io/obsidian-klaar/docs.html#the-basics).
 

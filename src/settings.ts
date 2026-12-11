@@ -1,4 +1,14 @@
-import { App, Notice, PluginSettingTab, type Setting, type TFile, type SettingDefinition, type SettingDefinitionItem, type SettingDefinitionList, type SettingDefinitionPage } from 'obsidian';
+import {
+	App,
+	Notice,
+	PluginSettingTab,
+	type Setting,
+	type TFile,
+	type SettingDefinition,
+	type SettingDefinitionItem,
+	type SettingDefinitionList,
+	type SettingDefinitionPage,
+} from 'obsidian';
 import { todayIso } from './core/dates';
 import { DEFAULT_NOTE_FORMATS, cleanFolder, formatProblem, importNoteSettings, type NoteFormats } from './core/periodPaths';
 import { periodOf } from './core/periods';
@@ -93,7 +103,10 @@ const FEEDBACK_URL = `mailto:iamfranrealm@icloud.com?subject=${encodeURIComponen
 const COFFEE_URL = 'https://www.buymeacoffee.com/iamfran';
 
 export class KlaarSettingTab extends PluginSettingTab {
-	constructor(app: App, private plugin: KlaarPlugin) {
+	constructor(
+		app: App,
+		private plugin: KlaarPlugin,
+	) {
 		super(app, plugin);
 	}
 
@@ -176,7 +189,11 @@ export class KlaarSettingTab extends PluginSettingTab {
 						name: 'Schedule labels',
 						desc: 'Hover shows the date as written.',
 						aliases: ['dates', 'date chips'],
-						control: { type: 'dropdown', key: 'dateLabels', options: { friendly: 'Friendly (Fri 23 Oct)', key: 'Date as written (2026-10-23)' } },
+						control: {
+							type: 'dropdown',
+							key: 'dateLabels',
+							options: { friendly: 'Friendly (Fri 23 Oct)', key: 'Date as written (2026-10-23)' },
+						},
 					},
 					{
 						name: 'Done date',
@@ -208,7 +225,12 @@ export class KlaarSettingTab extends PluginSettingTab {
 						name: 'Buy me a coffee',
 						desc: 'Klaar is free. A coffee helps me keep working on it.',
 						render: (setting) => {
-							setting.addButton((button) => button.setButtonText('Buy me a coffee').setCta().onClick(() => window.open(COFFEE_URL)));
+							setting.addButton((button) =>
+								button
+									.setButtonText('Buy me a coffee')
+									.setCta()
+									.onClick(() => window.open(COFFEE_URL)),
+							);
 						},
 					},
 				],
@@ -249,9 +271,14 @@ export class KlaarSettingTab extends PluginSettingTab {
 		const describe = () => {
 			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
 			const desc = createFragment((f) => {
-				f.appendText('Folders for new notes, like YYYY/MM/YYYY-MM-DD. Text in [brackets] is kept as written; the file name is always the date as Klaar writes it.');
+				f.appendText(
+					'Folders for new notes, like YYYY/MM/YYYY-MM-DD. Text in [brackets] is kept as written; the file name is always the date as Klaar writes it.',
+				);
 				f.createEl('br');
-				f.createSpan({ text: problem ?? `Today's: ${notePathFor(settings, periodOf(kind, todayIso()).key)}`, cls: problem ? 'mod-warning' : '' });
+				f.createSpan({
+					text: problem ?? `Today's: ${notePathFor(settings, periodOf(kind, todayIso()).key)}`,
+					cls: problem ? 'mod-warning' : '',
+				});
 			});
 			setting.setDesc(desc);
 		};
@@ -305,7 +332,11 @@ export class KlaarSettingTab extends PluginSettingTab {
 			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
 			return problem ? [`${KIND_NAMES[kind]}: ${problem}`] : [];
 		});
-		new Notice(problems.length === 0 ? `Copied ${from} settings.` : `Copied ${from} settings. Klaar names notes its own way:\n${problems.join('\n')}`);
+		new Notice(
+			problems.length === 0
+				? `Copied ${from} settings.`
+				: `Copied ${from} settings. Klaar names notes its own way:\n${problems.join('\n')}`,
+		);
 	}
 
 	/**
@@ -391,7 +422,8 @@ export class KlaarSettingTab extends PluginSettingTab {
 
 		if (TAG_KEYS.has(key)) {
 			await this.plugin.saveTagSettings();
-			if (key === 'slashInProgress' && !canMarkInProgress(settings.tags, settings.slashInProgress)) new Notice('To mark tasks in progress, add a tag under tags and set its role to in progress.');
+			if (key === 'slashInProgress' && !canMarkInProgress(settings.tags, settings.slashInProgress))
+				new Notice('To mark tasks in progress, add a tag under tags and set its role to in progress.');
 		} else if (DISPLAY_KEYS.has(key)) {
 			await this.plugin.saveDisplaySettings();
 		} else {

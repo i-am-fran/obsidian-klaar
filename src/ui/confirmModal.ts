@@ -10,7 +10,11 @@ interface ConfirmOptions {
 class ConfirmModal extends Modal {
 	private answered = false;
 
-	constructor(app: App, private readonly options: ConfirmOptions, private readonly onAnswer: (yes: boolean) => void) {
+	constructor(
+		app: App,
+		private readonly options: ConfirmOptions,
+		private readonly onAnswer: (yes: boolean) => void,
+	) {
 		super(app);
 	}
 

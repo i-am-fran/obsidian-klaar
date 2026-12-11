@@ -49,7 +49,11 @@ export const CURRENT_PERIOD_LABELS: Record<PeriodKind, string> = {
 
 /** The period of each enabled kind that holds `today`, smallest first; for jumping to their notes. */
 export function currentPeriods(today: IsoDate, enabled: EnabledPeriods = ALL_PERIODS): (DateOption & { kind: PeriodKind })[] {
-	return PERIOD_ORDER.filter((kind) => enabled[kind]).map((kind) => ({ kind, label: CURRENT_PERIOD_LABELS[kind], key: periodOf(kind, today).key }));
+	return PERIOD_ORDER.filter((kind) => enabled[kind]).map((kind) => ({
+		kind,
+		label: CURRENT_PERIOD_LABELS[kind],
+		key: periodOf(kind, today).key,
+	}));
 }
 
 /**
