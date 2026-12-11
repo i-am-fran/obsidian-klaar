@@ -141,7 +141,7 @@ Tasks move or get a new link by the same rule as the ⋯ menu. On a phone the re
 
 ### Choose which periods you use {#period-types}
 
-Not everyone plans by quarter. Daily, weekly, monthly and yearly notes are on to start with, and quarterly is off. Turn any of them on or off in **Settings** → **Klaar** → **Period types**.
+Not everyone plans by quarter. Daily, weekly, monthly and yearly notes are on to start with, and quarterly is off. Turn any of them on or off in **Settings** → **Klaar** → **Period types**: each type has its own page, and the list shows which are on.
 
 A period type that's off disappears from the scheduled sections, the calendar, the date picker and the review. With weekly off, a day note shows "Scheduled this month" instead.
 
@@ -151,8 +151,8 @@ Each period type can have its own template, so every new week note can start wit
 
 To pick a template:
 
-1. Open **Settings** → **Klaar** → **Period types**.
-2. Under the period type's toggle, choose a note from your vault.
+1. Open **Settings** → **Klaar** → **Period types**, then the period type.
+2. Under **Template**, choose a note from your vault.
 
 Whenever Klaar creates a note of that kind (from the calendar, when you send a task to a new week, or when you add a task from a base), the note starts with the template's text. Notes that already exist are never changed. If the template has been moved or deleted, Klaar creates the note empty and tells you.
 

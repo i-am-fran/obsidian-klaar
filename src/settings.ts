@@ -1,4 +1,4 @@
-import { App, Notice, PluginSettingTab, type Setting, type TFile, type SettingDefinition, type SettingDefinitionItem, type SettingDefinitionList } from 'obsidian';
+import { App, Notice, PluginSettingTab, type Setting, type TFile, type SettingDefinition, type SettingDefinitionItem, type SettingDefinitionList, type SettingDefinitionPage } from 'obsidian';
 import { todayIso } from './core/dates';
 import { DEFAULT_NOTE_FORMATS, cleanFolder, formatProblem, importNoteSettings, type NoteFormats } from './core/periodPaths';
 import { periodOf } from './core/periods';
@@ -153,12 +153,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 				type: 'group',
 				heading: 'Period types',
 				items: [
-					...PERIOD_TOGGLES.flatMap(({ kind, name }) => this.periodRows(kind, name)),
-					{ name: 'Note templates', desc: 'A new journal note starts from its template, with {{title}}, {{date}} and {{date:FORMAT}} filled in.' },
-					{
-						name: 'Note formats',
-						desc: 'Where new journal notes go, as in Daily notes: YYYY/MM/YYYY-MM-DD puts them in year and month folders. Text in [brackets] is kept as written. The file name is always the date as Klaar writes it (2026-12-11, 2026-W50, 2026-12).',
-					},
+					...PERIOD_TOGGLES.map(({ kind, name }) => this.periodPage(kind, name)),
 				],
 			},
 			{
@@ -205,16 +200,31 @@ export class KlaarSettingTab extends PluginSettingTab {
 		];
 	}
 
-	/** A period type's toggle, then its template picker while the type is on. The picker's own empty text says "No file selected". */
-	private periodRows(kind: PeriodKind, name: string): SettingDefinition[] {
-		const toggle: SettingDefinition = { name, control: { type: 'toggle', key: `${PERIOD_KEY}${kind}` } };
-		if (!this.plugin.settings.periods[kind]) return [toggle];
-		const template: SettingDefinition = {
-			name: `${name} note template`,
-			control: { type: 'file', key: `${TEMPLATE_KEY}${kind}`, filter: (file: TFile) => file.extension === 'md' },
+	/** A period type's page: its toggle, then its template and note format while it's on. The entry shows On/Off, and a warning for a format that can't work. */
+	private periodPage(kind: PeriodKind, name: string): SettingDefinitionPage {
+		const settings = this.plugin.settings;
+		const on = () => settings.periods[kind];
+		return {
+			type: 'page',
+			name,
+			displayValue: () => (on() ? 'On' : 'Off'),
+			status: () => (on() && formatProblem(kind, settings.noteFormats[kind], formatDate) ? 'warning' : null),
+			items: [
+				{
+					type: 'group',
+					items: [
+						{ name: `${name} notes`, control: { type: 'toggle', key: `${PERIOD_KEY}${kind}` } },
+						{
+							name: 'Template',
+							desc: 'A new note starts from it, with {{title}}, {{date}} and {{date:FORMAT}} filled in.',
+							visible: on,
+							control: { type: 'file', key: `${TEMPLATE_KEY}${kind}`, filter: (file: TFile) => file.extension === 'md' },
+						},
+						{ name: 'Format', searchable: false, visible: on, render: (setting) => this.renderFormatRow(setting, kind) },
+					],
+				},
+			],
 		};
-		const format: SettingDefinition = { name: `${name} note format`, searchable: false, render: (setting) => this.renderFormatRow(setting, kind) };
-		return [toggle, template, format];
 	}
 
 	/** A format field whose description shows where today's note goes, or what's wrong with the format. */
@@ -222,8 +232,12 @@ export class KlaarSettingTab extends PluginSettingTab {
 		const settings = this.plugin.settings;
 		const describe = () => {
 			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
-			setting.setDesc(problem ?? `Today's: ${notePathFor(settings, periodOf(kind, todayIso()).key)}`);
-			setting.descEl.toggleClass('mod-warning', problem !== null);
+			const desc = createFragment((f) => {
+				f.appendText('Folders for new notes, like YYYY/MM/YYYY-MM-DD. Text in [brackets] is kept as written; the file name is always the date as Klaar writes it.');
+				f.createEl('br');
+				f.createSpan({ text: problem ?? `Today's: ${notePathFor(settings, periodOf(kind, todayIso()).key)}`, cls: problem ? 'mod-warning' : '' });
+			});
+			setting.setDesc(desc);
 		};
 		setting.addText((text) =>
 			text
@@ -369,7 +383,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 			await this.plugin.saveSettings();
 			if (key === 'checkboxIcons') this.plugin.applyCheckboxIcons();
 			if (key === 'periodFolder' || key.startsWith(PERIOD_KEY)) this.plugin.rebuildIndex();
-			// The Templates group lists only the period types in use.
+			// A period page shows its template and format only while the type is on.
 			if (key.startsWith(PERIOD_KEY)) this.update();
 		}
 	}
