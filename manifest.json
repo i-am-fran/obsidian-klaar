@@ -3,8 +3,8 @@
 	"name": "Klaar",
 	"version": "2026.12.3",
 	"minAppVersion": "1.13.0",
-	"description": "A simple task manager for your journal notes. Schedule a task with > and see it in its day, week, month or year note.",
-	"author": "i-am-fran-dot-com",
+	"description": "Manage tasks everywhere, including periodic notes and bases.",
+	"author": "Fran",
 	"authorUrl": "https://github.com/i-am-fran",
 	"fundingUrl": "https://www.buymeacoffee.com/iamfran",
 	"isDesktopOnly": false
