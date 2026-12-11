@@ -1,4 +1,12 @@
-import { App, Editor, EditorPosition, EditorSuggest, EditorSuggestContext, EditorSuggestTriggerInfo, TFile } from 'obsidian';
+import {
+	type App,
+	type Editor,
+	type EditorPosition,
+	EditorSuggest,
+	type EditorSuggestContext,
+	type EditorSuggestTriggerInfo,
+	type TFile,
+} from 'obsidian';
 import { matchDateOptions, type DateOption } from '../core/dateOptions';
 import { todayIso } from '../core/dates';
 import { findDateTrigger } from '../core/dateTrigger';

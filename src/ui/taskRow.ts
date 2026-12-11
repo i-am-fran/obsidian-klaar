@@ -1,5 +1,5 @@
 import type { EditorView } from '@codemirror/view';
-import { App, Keymap, MarkdownView, Notice, setIcon, type PaneType } from 'obsidian';
+import { type App, Keymap, MarkdownView, Notice, setIcon, type PaneType } from 'obsidian';
 import { todayIso } from '../core/dates';
 import { TASK_DRAG_MIME, encodeDragPayload } from '../core/dragPayload';
 import { parentLabel, parentOf, subtaskProgress } from '../core/subtasks';

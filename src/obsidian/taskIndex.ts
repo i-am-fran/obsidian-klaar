@@ -1,4 +1,4 @@
-import { App, Events, MarkdownView, TFile, debounce, type CachedMetadata } from 'obsidian';
+import { type App, Events, MarkdownView, TFile, debounce, type CachedMetadata } from 'obsidian';
 import { todayIso } from '../core/dates';
 import { newlyChecked, newlyUnchecked } from '../core/newlyChecked';
 import { markersOf, removeDoneStamp, setChecked } from '../core/taskLine';

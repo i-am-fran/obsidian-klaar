@@ -1,10 +1,8 @@
 import type { IsoDate } from './dates';
 import type { Period } from './periods';
 import { isInProgress, meaningOf, type TagRule } from './tagRules';
-import { headingAt, tagsOf } from './taskFields';
-import type { HeadingPos } from './taskFields';
-import { ALL_MARKERS, parseTaskLine } from './taskLine';
-import type { MarkerSettings, Priority } from './taskLine';
+import { headingAt, tagsOf, type HeadingPos } from './taskFields';
+import { ALL_MARKERS, parseTaskLine, type MarkerSettings, type Priority } from './taskLine';
 
 export interface TaskRef {
 	path: string;

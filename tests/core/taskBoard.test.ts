@@ -14,8 +14,8 @@ import {
 	readBoardState,
 	rewriteForColumn,
 	visibleCards,
+	type BoardBy,
 } from '../../src/core/taskBoard';
-import type { BoardBy } from '../../src/core/taskBoard';
 import type { TaskRef } from '../../src/core/tasks';
 
 function task(text: string, scheduleKey: string | null, extra: Partial<TaskRef> = {}): TaskRef {

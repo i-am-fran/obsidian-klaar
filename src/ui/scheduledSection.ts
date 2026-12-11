@@ -1,4 +1,4 @@
-import { App, Keymap, MarkdownView, debounce } from 'obsidian';
+import { type App, Keymap, MarkdownView, debounce } from 'obsidian';
 import { todayIso } from '../core/dates';
 import { groupHeading } from '../core/groupHeading';
 import { defaultOpen, groupId, stateKey } from '../core/groupState';

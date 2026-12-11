@@ -36,6 +36,13 @@ export default defineConfig(
 		},
 	},
 	...obsidianmd.configs.recommended,
+	// One import per module, with type-only names marked inline: import { foo, type Bar } from './baz'.
+	{
+		rules: {
+			'no-duplicate-imports': 'error',
+			'@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports', disallowTypeAnnotations: false }],
+		},
+	},
 	// Last, so Prettier alone decides formatting.
 	prettier,
 );

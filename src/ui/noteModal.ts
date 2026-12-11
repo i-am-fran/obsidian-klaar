@@ -1,4 +1,4 @@
-import { App, FuzzySuggestModal, TFile } from 'obsidian';
+import { type App, FuzzySuggestModal, type TFile } from 'obsidian';
 
 class NoteModal extends FuzzySuggestModal<TFile> {
 	constructor(

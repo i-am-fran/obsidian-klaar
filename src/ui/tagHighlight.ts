@@ -46,7 +46,7 @@ export function tagHighlightExtension(getRules: () => TagRule[]): Extension {
 			constructor(view: EditorView) {
 				this.decorations = buildDecorations(view, getRules());
 			}
-			update(update: ViewUpdate) {
+			update(update: ViewUpdate): void {
 				if (update.docChanged || update.viewportChanged) this.decorations = buildDecorations(update.view, getRules());
 			}
 		},

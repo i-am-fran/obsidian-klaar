@@ -1,5 +1,4 @@
-import { addDays, makeIsoDate, weekday } from './dates';
-import type { IsoDate } from './dates';
+import { addDays, makeIsoDate, weekday, type IsoDate } from './dates';
 import { periodOf } from './periods';
 
 export interface GridDay {

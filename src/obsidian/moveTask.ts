@@ -1,4 +1,4 @@
-import { App, Notice, TFile } from 'obsidian';
+import { type App, Notice, type TFile } from 'obsidian';
 import { appendBlock, prependBlock, setSchedule } from '../core/taskLine';
 import { blockAt, blockForPeriodNote, findBlock, insertLines, removeLines } from '../core/taskMove';
 import type { TaskRef } from '../core/tasks';

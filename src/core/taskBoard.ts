@@ -1,14 +1,20 @@
 import type { IsoDate } from './dates';
-import { periodOf } from './periods';
-import type { EnabledPeriods } from './periods';
-import { isOpen, isOverdue, taskPeriod } from './query';
-import { canMarkInProgress, priorityLevels, setInProgress, setPriorityTag } from './tagRules';
-import type { TagRule } from './tagRules';
-import { ALL_MARKERS, addTag, parseTaskLine, removeTags, reopenTask, setChecked, setOpenMarker, setSchedule } from './taskLine';
-import type { MarkerSettings, Priority } from './taskLine';
-import { groupSorted, matchesWhen } from './taskTable';
-import type { GroupKey } from './taskTable';
-import type { TaskGroup } from './query';
+import { periodOf, type EnabledPeriods } from './periods';
+import { isOpen, isOverdue, taskPeriod, type TaskGroup } from './query';
+import { canMarkInProgress, priorityLevels, setInProgress, setPriorityTag, type TagRule } from './tagRules';
+import {
+	ALL_MARKERS,
+	addTag,
+	parseTaskLine,
+	removeTags,
+	reopenTask,
+	setChecked,
+	setOpenMarker,
+	setSchedule,
+	type MarkerSettings,
+	type Priority,
+} from './taskLine';
+import { groupSorted, matchesWhen, type GroupKey } from './taskTable';
 import type { TaskRef } from './tasks';
 
 export type BoardBy = 'status' | 'priority' | 'date';

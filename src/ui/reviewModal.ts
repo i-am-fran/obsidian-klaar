@@ -1,4 +1,4 @@
-import { App, Modal, Notice, setIcon } from 'obsidian';
+import { type App, Modal, Notice, setIcon } from 'obsidian';
 import { scheduleLabel } from '../core/dateLabels';
 import { todayIso } from '../core/dates';
 import { isOverdue, taskPeriod } from '../core/query';

@@ -1,5 +1,5 @@
 import {
-	App,
+	type App,
 	Notice,
 	PluginSettingTab,
 	type Setting,
@@ -11,10 +11,9 @@ import {
 } from 'obsidian';
 import { todayIso } from './core/dates';
 import { DEFAULT_NOTE_FORMATS, cleanFolder, formatProblem, importNoteSettings, type NoteFormats } from './core/periodPaths';
-import { periodOf } from './core/periods';
+import { periodOf, type EnabledPeriods, type PeriodKind } from './core/periods';
 import { formatDate, notePathFor, readNoteSources } from './obsidian/periodNotes';
 import { confirm } from './ui/confirmModal';
-import type { EnabledPeriods, PeriodKind } from './core/periods';
 import type { DateLabelStyle } from './core/dateLabels';
 import { DEFAULT_TAG_RULES, ROLE_LABELS, canMarkInProgress, type TagRole, type TagRule } from './core/tagRules';
 import type KlaarPlugin from './main';

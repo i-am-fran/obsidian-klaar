@@ -108,7 +108,7 @@ export function dateChipsExtension(app: App, getSettings: () => KlaarSettings): 
 			constructor(view: EditorView) {
 				this.decorations = buildDecorations(view, app, getSettings());
 			}
-			update(update: ViewUpdate) {
+			update(update: ViewUpdate): void {
 				const modeChanged = update.startState.field(editorLivePreviewField) !== update.state.field(editorLivePreviewField);
 				if (update.docChanged || update.viewportChanged || update.selectionSet || modeChanged) {
 					this.decorations = buildDecorations(update.view, app, getSettings());

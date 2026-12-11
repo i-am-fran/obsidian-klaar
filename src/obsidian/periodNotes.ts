@@ -1,4 +1,4 @@
-import { App, Notice, TFile, moment, type PaneType } from 'obsidian';
+import { type App, Notice, type TFile, moment, type PaneType } from 'obsidian';
 import { fillTemplate, type DateFormatter } from '../core/noteTemplate';
 import { DEFAULT_NOTE_FORMATS, periodKeyForPath, periodNotePath, type NoteSource } from '../core/periodPaths';
 import { parsePeriodKey, type Period, type PeriodKind } from '../core/periods';

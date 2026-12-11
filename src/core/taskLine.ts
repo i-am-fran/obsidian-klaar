@@ -60,8 +60,26 @@ interface LinkMatch {
 	key: string;
 }
 
+/** A task line taken apart by `split`. */
+interface LineParts {
+	/** Indent, bullet and `[`, up to the state character. */
+	prefix: string;
+	/** The character between the brackets. */
+	stateChar: string;
+	/** `]` and the space after it. */
+	suffix: string;
+	/** The task text, without the done stamp. */
+	body: string;
+	/** The done stamp, or '' when there is none. */
+	stamp: string;
+	/** The done stamp's date. */
+	doneDate: IsoDate | null;
+	/** A trailing `\r` (CRLF notes), or ''. */
+	eol: string;
+}
+
 /** Splits a task line into its marker prefix, body, done stamp and any trailing `\r` (CRLF notes). */
-function split(raw: string) {
+function split(raw: string): LineParts | null {
 	const eol = raw.endsWith('\r') ? '\r' : '';
 	const line = eol ? raw.slice(0, -1) : raw;
 	const marker = MARKER.exec(line);

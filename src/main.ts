@@ -1,9 +1,9 @@
 import type { Extension } from '@codemirror/state';
-import { Editor, EditorChange, MarkdownView, Notice, Plugin, TFile, WorkspaceLeaf, debounce } from 'obsidian';
+import { type Editor, type EditorChange, MarkdownView, Notice, Plugin, type TFile, type WorkspaceLeaf, debounce } from 'obsidian';
 import { CURRENT_PERIOD_LABELS } from './core/dateOptions';
 import { todayIso } from './core/dates';
 import { PERIOD_ORDER, adjacentPeriod, periodOf, type Period, type PeriodKind } from './core/periods';
-import { DEFAULT_SETTINGS, KlaarSettings, KlaarSettingTab } from './settings';
+import { DEFAULT_SETTINGS, type KlaarSettings, KlaarSettingTab } from './settings';
 import { TaskIndex } from './obsidian/taskIndex';
 import { openPeriodNote, periodOfFile } from './obsidian/periodNotes';
 import { movesPhysically, placeInPeriodNote } from './obsidian/moveTask';
@@ -65,7 +65,7 @@ export default class KlaarPlugin extends Plugin {
 		true,
 	);
 
-	async onload() {
+	async onload(): Promise<void> {
 		await this.loadSettings();
 		this.applyCheckboxIcons();
 		this.addSettingTab(new KlaarSettingTab(this.app, this));
@@ -327,24 +327,24 @@ export default class KlaarPlugin extends Plugin {
 		});
 	}
 
-	onunload() {
+	onunload(): void {
 		this.rebuildIndex.cancel();
 		this.scheduled.removeAll();
 		document.body.removeClass('klaar-checkboxes');
 	}
 
 	/** Turns Klaar's checkbox icons (styles.css) on or off to match the setting. */
-	applyCheckboxIcons() {
+	applyCheckboxIcons(): void {
 		document.body.toggleClass('klaar-checkboxes', this.settings.checkboxIcons);
 	}
 
-	private async openCalendarFirstTime() {
+	private async openCalendarFirstTime(): Promise<void> {
 		await this.activateCalendar();
 		this.settings.calendarOpened = true;
 		await this.saveSettings();
 	}
 
-	private async activateCalendar() {
+	private async activateCalendar(): Promise<void> {
 		const { workspace } = this.app;
 		const existing = workspace.getLeavesOfType(VIEW_TYPE_CALENDAR)[0];
 		const leaf = existing ?? workspace.getRightLeaf(false);
@@ -368,7 +368,6 @@ export default class KlaarPlugin extends Plugin {
 		return [...lines];
 	}
 
-	/** Applies `rewrite` to every task line under the cursor or selection, as one undo step. */
 	/** Rewrites each task line in the selection; `fromPlain`, when given, also turns lines that are not tasks into tasks (null leaves one alone). */
 	private rewriteSelectedTasks(
 		editor: Editor,
@@ -516,7 +515,7 @@ export default class KlaarPlugin extends Plugin {
 	}
 
 	/** Reschedules the task on the cursor line, through the user's own editor buffer. */
-	private scheduleTaskUnderCursor(editor: Editor) {
+	private scheduleTaskUnderCursor(editor: Editor): void {
 		const lineNumber = editor.getCursor().line;
 		openScheduleModal(this.app, this.settings.periods, (key) => {
 			const line = editor.getLine(lineNumber);
@@ -529,7 +528,7 @@ export default class KlaarPlugin extends Plugin {
 	 * target is written first, so a failed write leaves the task where it was; the removal goes through the editor, so it
 	 * can be undone there.
 	 */
-	private moveTaskUnderCursor(editor: Editor, sourcePath: string) {
+	private moveTaskUnderCursor(editor: Editor, sourcePath: string): void {
 		const start = editor.getCursor().line;
 		const raw = editor.getLine(start);
 		openNoteModal(this.app, sourcePath, (target) => {
@@ -554,7 +553,7 @@ export default class KlaarPlugin extends Plugin {
 		});
 	}
 
-	async loadSettings() {
+	async loadSettings(): Promise<void> {
 		const data = (await this.loadData()) as Partial<KlaarSettings> | null;
 		// Shallow merge, so `periods` and `sectionOpen` are merged on their own: older or partial data keeps the defaults.
 		this.settings = Object.assign({}, DEFAULT_SETTINGS, data, {
@@ -566,7 +565,7 @@ export default class KlaarPlugin extends Plugin {
 		});
 	}
 
-	async saveSettings() {
+	async saveSettings(): Promise<void> {
 		await this.saveData(this.settings);
 	}
 
@@ -575,13 +574,13 @@ export default class KlaarPlugin extends Plugin {
 	}
 
 	/** Saves after a display setting changed: open editors redraw. */
-	async saveDisplaySettings() {
+	async saveDisplaySettings(): Promise<void> {
 		await this.saveSettings();
 		this.refreshEditors();
 	}
 
 	/** Saves after a tag rule changed: task meanings are re-read and open editors recoloured. */
-	async saveTagSettings() {
+	async saveTagSettings(): Promise<void> {
 		await this.saveSettings();
 		this.rebuildIndex();
 		this.refreshEditors();

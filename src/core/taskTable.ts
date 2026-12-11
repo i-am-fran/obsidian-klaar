@@ -1,7 +1,6 @@
 import type { IsoDate } from './dates';
 import { compareDeadline, contains, periodOf } from './periods';
-import { groupByDate, isOpen, isOverdue, markerRank, matchesMarker, taskPeriod } from './query';
-import type { MarkerFilter, TaskGroup } from './query';
+import { groupByDate, isOpen, isOverdue, markerRank, matchesMarker, taskPeriod, type MarkerFilter, type TaskGroup } from './query';
 import type { MarkerSettings } from './taskLine';
 import type { TaskRef } from './tasks';
 

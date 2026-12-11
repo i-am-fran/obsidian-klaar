@@ -1,7 +1,16 @@
-import { addDays } from './dates';
-import type { IsoDate } from './dates';
-import { ALL_PERIODS, PERIOD_ORDER, childKindIn, compareDeadline, contains, parentKind, parsePeriodKey, periodOf } from './periods';
-import type { EnabledPeriods, Period } from './periods';
+import { addDays, type IsoDate } from './dates';
+import {
+	ALL_PERIODS,
+	PERIOD_ORDER,
+	childKindIn,
+	compareDeadline,
+	contains,
+	parentKind,
+	parsePeriodKey,
+	periodOf,
+	type EnabledPeriods,
+	type Period,
+} from './periods';
 import { isParked } from './taskLine';
 import type { TaskRef } from './tasks';
 

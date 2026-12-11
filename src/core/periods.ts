@@ -1,5 +1,4 @@
-import { addDays, makeIsoDate, toUtcMs, weekday } from './dates';
-import type { IsoDate } from './dates';
+import { addDays, makeIsoDate, toUtcMs, weekday, type IsoDate } from './dates';
 
 export type PeriodKind = 'day' | 'week' | 'month' | 'quarter' | 'year';
 

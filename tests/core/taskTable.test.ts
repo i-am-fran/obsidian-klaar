@@ -13,9 +13,11 @@ import {
 	sortTasks,
 	statusFilters,
 	taskTags,
+	type StatusFilter,
+	type TableState,
+	type WhenFilter,
 } from '../../src/core/taskTable';
 import { ALL_MARKERS } from '../../src/core/taskLine';
-import type { StatusFilter, TableState, WhenFilter } from '../../src/core/taskTable';
 import type { TaskRef } from '../../src/core/tasks';
 
 function task(text: string, scheduleKey: string | null, extra: Partial<TaskRef> = {}): TaskRef {

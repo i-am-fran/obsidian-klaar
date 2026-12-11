@@ -1,4 +1,4 @@
-import { App, SuggestModal } from 'obsidian';
+import { type App, SuggestModal } from 'obsidian';
 import { matchDateOptions, type DateOption } from '../core/dateOptions';
 import { todayIso } from '../core/dates';
 import type { EnabledPeriods } from '../core/periods';

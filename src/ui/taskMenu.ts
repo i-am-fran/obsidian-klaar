@@ -1,4 +1,4 @@
-import { App, Menu, Notice } from 'obsidian';
+import { type App, Menu, Notice } from 'obsidian';
 import { buildDateOptions } from '../core/dateOptions';
 import { todayIso } from '../core/dates';
 import { appendBlock, prependBlock, toggleCancelled, toggleSomeday } from '../core/taskLine';

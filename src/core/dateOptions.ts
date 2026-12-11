@@ -1,7 +1,5 @@
-import { addDays, weekday } from './dates';
-import type { IsoDate } from './dates';
-import { ALL_PERIODS, PERIOD_ORDER, parsePeriodKey, periodOf } from './periods';
-import type { EnabledPeriods, PeriodKind } from './periods';
+import { addDays, weekday, type IsoDate } from './dates';
+import { ALL_PERIODS, PERIOD_ORDER, parsePeriodKey, periodOf, type EnabledPeriods, type PeriodKind } from './periods';
 
 export interface DateOption {
 	label: string;
