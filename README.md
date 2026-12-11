@@ -97,6 +97,10 @@ In **Settings** → **Klaar** you choose the journal notes **Folder** (`Daily` b
 
 Klaar works with the default Obsidian theme and with Minimal, in light and dark mode. Most themes draw the same tick for every marker. Turn on **Settings** → **Klaar** → **Appearance** → **Checkbox icons**, and `[/]`, `[-]`, `[>]`, `[<]`, `[?]` and `[I]` each get their own icon. Leave it off if your theme already draws its own, like Minimal. I'll test and add support for more themes over time. If something looks off in yours, please [let me know](https://github.com/i-am-fran/obsidian-klaar/issues). With the Style Settings plugin you can also tune the tag pills and the date chip colours.
 
+## Privacy
+
+Klaar reads the notes in your vault to find tasks, so it sees every note's path. It only changes a note when you ask it to (ticking, moving or sorting tasks, or creating a journal note), and it makes no network requests: nothing leaves your vault.
+
 ## Support
 
 Klaar is free. If it helps you, you can buy me a coffee:
