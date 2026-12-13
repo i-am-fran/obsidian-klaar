@@ -42,7 +42,7 @@ All of Klaar's settings are in **Settings** → **Klaar**:
 
 If you use the core Daily notes plugin or Periodic Notes, **Use Daily notes settings** (or **Use Periodic Notes settings**) copies their folder, formats and templates in one go.
 
-**Name week notes by this format** (on the Weekly page) names week notes, and the links to them, like Periodic Notes instead of by ISO week. It matters where weeks start on Sunday: Periodic Notes' `gggg-[W]ww` then calls the week of 4 January 2027 `2027-W02`, where ISO says `2027-W01`. Turn it on if Periodic Notes made your week notes. Copying Periodic Notes settings picks for you: Periodic Notes' names if no task links to a week yet, ISO weeks if Periodic Notes made no week notes, and it asks when you have both.
+**Name week notes by this format** (on the Weekly page) names week notes, and the links to them, like Periodic Notes instead of by ISO week. It matters where weeks start on Sunday: Periodic Notes' `gggg-[W]ww` then calls the week of 4 January 2027 `2027-W02`, where ISO says `2027-W01`. Turn it on if Periodic Notes made your week notes. Copying Periodic Notes settings picks for you when it can: Periodic Notes' names if you have no week notes or week links yet, ISO weeks if you have week links but no week notes, and it asks when you have week notes, since their names don't say whether Periodic Notes or Klaar made them.
 
 <!-- Screenshot: Settings → Klaar, showing the Tags list with colours and roles. Save as docs/assets/settings.png -->
 

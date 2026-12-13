@@ -119,12 +119,9 @@ export async function sendTaskWithNotice(
 ): Promise<void> {
 	const record = await sendTask(app, settings, ref, key);
 	if (!record) return;
+	const name = namesOf(settings).nameOf(key);
 	const message =
-		record.kind === 'moved'
-			? `Moved to ${key}.`
-			: record.after.includes(`>[[${namesOf(settings).nameOf(key)}]]`)
-				? `Scheduled for ${key}.`
-				: 'Schedule removed.';
+		record.kind === 'moved' ? `Moved to ${name}.` : record.after.includes(`>[[${name}]]`) ? `Scheduled for ${name}.` : 'Schedule removed.';
 	const fragment = createFragment((f) => {
 		f.appendText(`${message} `);
 		const undo = f.createEl('a', { text: 'Undo', href: '#' });

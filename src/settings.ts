@@ -14,6 +14,7 @@ import {
 import { todayIso } from './core/dates';
 import {
 	DEFAULT_NOTE_FORMATS,
+	asciiDigits,
 	cleanFolder,
 	formatProblem,
 	importNoteSettings,
@@ -21,6 +22,7 @@ import {
 	weekDrift,
 	weekNamesChoice,
 	weekYearFix,
+	weekYearToken,
 	yearTurnKey,
 	type NoteFormats,
 } from './core/periodPaths';
@@ -121,7 +123,7 @@ const COFFEE_URL = 'https://www.buymeacoffee.com/iamfran';
 function periodLabel(key: string): string {
 	const period = parsePeriodKey(key);
 	if (!period) return key;
-	const date = (fmt: string) => formatDate(period.start, fmt);
+	const date = (fmt: string) => asciiDigits(formatDate(period.start, fmt));
 	switch (period.kind) {
 		case 'day':
 			return date('D MMMM YYYY');
@@ -136,11 +138,10 @@ function periodLabel(key: string): string {
 	}
 }
 
-/** Why a week format should use the week's year, from the week where it shows: YYYY puts week 1 of 2026 in 2025. */
-function weekYearHint(fix: string): string {
+/** Why a week format should use the week's year (`token`), from the week where it shows: YYYY puts week 1 of 2026 in 2025. */
+function weekYearHint(token: 'GGGG' | 'gggg'): string {
 	const key = yearTurnKey('week', todayIso());
 	const monday = parsePeriodKey(key)?.start ?? key;
-	const token = fix.includes('g') ? 'gggg' : 'GGGG';
 	return `Use ${token} for the week's year: YYYY puts week 1 of ${key.slice(0, 4)} in ${monday.slice(0, 4)}.`;
 }
 
@@ -160,7 +161,7 @@ interface WeekDriftNote {
 function weekDriftNote(fmt: string): WeekDriftNote | null {
 	const drift = weekDrift(fmt, formatDate, `${todayIso().slice(0, 4)}-W01`);
 	const start = drift ? parsePeriodKey(drift.key)?.start : undefined;
-	return drift && start ? { ...drift, date: formatDate(start, 'D MMMM YYYY') } : null;
+	return drift && start ? { ...drift, date: asciiDigits(formatDate(start, 'D MMMM YYYY')) } : null;
 }
 
 export class KlaarSettingTab extends PluginSettingTab {
@@ -368,7 +369,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 					f.createEl('br');
 				}
 				if (fix) {
-					f.createSpan({ text: weekYearHint(fix), cls: 'mod-warning' });
+					f.createSpan({ text: weekYearHint(weekYearToken(fmt) ?? 'GGGG'), cls: 'mod-warning' });
 					f.createEl('br');
 				}
 				if (problem) {
@@ -464,8 +465,8 @@ export class KlaarSettingTab extends PluginSettingTab {
 
 	/**
 	 * Copying a week format that numbers weeks differently from ISO: whether to name week notes by it. Decided from the
-	 * vault (see `weekNamesChoice`): Klaar's week links in tasks against week notes in the copied weekly folder. Asks
-	 * only when there are both; no (or closing the dialog) keeps ISO names.
+	 * vault (see `weekNamesChoice`): Klaar's week links in tasks and the week notes in the copied weekly folder. Asks
+	 * when there are week notes, as their names don't say who made them; no (or closing the dialog) keeps ISO names.
 	 */
 	private async chooseWeekNames(from: string, sources: Parameters<typeof importNoteSettings>[0], drift: WeekDriftNote): Promise<boolean> {
 		const weekLinks = this.plugin.index.all().filter((t) => t.explicit && parsePeriodKey(t.scheduleKey ?? '')?.kind === 'week').length;
@@ -478,7 +479,10 @@ export class KlaarSettingTab extends PluginSettingTab {
 			title: `Name week notes like ${from}?`,
 			message:
 				`${from} calls the week of ${drift.date} ${drift.name}; ISO, which Klaar uses, calls it ${drift.key}. ` +
-				`You have ${plural(weekNotes, 'week note')} from ${from} and ${plural(weekLinks, 'task')} linked to ISO weeks, and only one can stay right.`,
+				(weekLinks > 0
+					? `You have ${plural(weekNotes, 'week note')} and ${plural(weekLinks, 'task')} linked to ISO weeks. `
+					: `You have ${plural(weekNotes, 'week note')}. `) +
+				`Name weeks like ${from} if ${from} made them; keep ISO weeks if Klaar did.`,
 			action: `Like ${from}`,
 			cancel: 'ISO weeks',
 		});

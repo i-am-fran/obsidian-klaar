@@ -12,6 +12,7 @@ import {
 	weekNamesChoice,
 	isWeekName,
 	weekYearFix,
+	weekYearToken,
 	yearTurnKey,
 	type NoteFormats,
 } from '../../src/core/periodPaths';
@@ -129,14 +130,14 @@ describe('weekDrift', () => {
 });
 
 describe('weekNamesChoice', () => {
-	it('names weeks like Periodic Notes when no task links to a week, so no link can break', () => {
-		expect(weekNamesChoice({ weekLinks: 0, weekNotes: 30 })).toBe('format');
+	it('names weeks like Periodic Notes in a vault with no week notes or week links, as nothing can break', () => {
 		expect(weekNamesChoice({ weekLinks: 0, weekNotes: 0 })).toBe('format');
 	});
-	it('keeps ISO weeks when tasks link to weeks but Periodic Notes made no week notes', () => {
+	it('keeps ISO weeks when tasks link to weeks and there are no week notes', () => {
 		expect(weekNamesChoice({ weekLinks: 12, weekNotes: 0 })).toBe('iso');
 	});
-	it('asks when there are both', () => {
+	it("asks when there are week notes, which may be Klaar's own ISO-named ones", () => {
+		expect(weekNamesChoice({ weekLinks: 0, weekNotes: 30 })).toBe('ask');
 		expect(weekNamesChoice({ weekLinks: 12, weekNotes: 30 })).toBe('ask');
 	});
 });
@@ -162,6 +163,17 @@ describe('yearTurnKey', () => {
 		expect(yearTurnKey('week', '2026-12-13')).toBe('2026-W01');
 		expect(yearTurnKey('week', '2027-06-01')).toBe('2026-W01');
 		expect(yearTurnKey('week', '2029-03-01')).toBe('2030-W01');
+	});
+});
+
+describe('weekYearToken', () => {
+	it('names the week year a fix writes, ignoring text in brackets', () => {
+		expect(weekYearToken('YYYY-[W]WW')).toBe('GGGG');
+		expect(weekYearToken('YYYY-[W]ww')).toBe('gggg');
+		// A lowercase g in bracketed text is not a token.
+		expect(weekYearToken('[Logs]/YYYY-[W]WW')).toBe('GGGG');
+		expect(weekYearToken('GGGG-[W]WW')).toBeNull();
+		expect(weekYearToken('YYYY/[Q]Q/GGGG-[W]WW')).toBeNull();
 	});
 });
 

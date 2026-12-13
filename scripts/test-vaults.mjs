@@ -237,7 +237,7 @@ vault('6 Periodic Notes week names', {
 			'Obsidian → Settings → General → Language is English (US English, weeks start on Sunday). The steps below rely on it.',
 			`Periodic Notes named the week of ${weekOf(drift)} ${periodicWeek(drift)} (ISO calls it ${key.week(drift)}), and the week of ${weekOf(after)} ${periodicWeek(after)} (ISO: ${key.week(after)}).`,
 			'Before copying anything: Klaar looks in Daily/, so none of this shows yet.',
-			'Settings → Klaar → Journal notes → Use Periodic Notes settings → Copy. Klaar asks "Name week notes like Periodic Notes?", with an example week and "2 week notes from Periodic Notes and 2 tasks linked to ISO weeks". Pick "ISO weeks" first: the notice says week notes keep ISO names.',
+			'Settings → Klaar → Journal notes → Use Periodic Notes settings → Copy. Klaar asks "Name week notes like Periodic Notes?", with an example week and "2 week notes and 2 tasks linked to ISO weeks". Pick "ISO weeks" first: the notice says week notes keep ISO names.',
 			'Weekly page: "Name week notes by this format" is off, and the line under Format explains the difference, saying Klaar uses ISO weeks.',
 			`With it off, the "Week of ${weekOf(drift)}" task in Projects/Project.md has a chip for the wrong week, and clicking week ${drift.isoWeek()} in the calendar offers to create ${key.week(drift)}.md next to Periodic Notes' note.`,
 			'Turn "Name week notes by this format" on. The Format line now says week notes are named by this format.',

@@ -17,6 +17,11 @@ describe('fillTemplate', () => {
 		expect(fillTemplate('# {{title}}', period('2026-W45'), now, format)).toBe('# 2026-W45');
 	});
 
+	it('fills title with the note name when the note is named by its format', () => {
+		// With week names from the format, the ISO week 2027-W01 is the note 2027-W02.
+		expect(fillTemplate('# {{title}}', period('2027-W01'), now, format, '2027-W02')).toBe('# 2027-W02');
+	});
+
 	it('fills date with the first day of the period', () => {
 		expect(fillTemplate('{{date}}', period('2026-11-03'), now, format)).toBe('2026-11-03');
 		expect(fillTemplate('{{date}}', period('2026-W45'), now, format)).toBe('2026-11-02');

@@ -115,11 +115,11 @@ async function initialContent(app: App, settings: KlaarSettings, key: string): P
 	if (!period || templatePath === '') return '';
 	const template = app.vault.getFileByPath(templatePath);
 	if (!template) {
-		new Notice(`Template "${templatePath}" not found. Klaar created ${key} empty.`);
+		new Notice(`Template "${templatePath}" not found. Klaar created ${namesOf(settings).nameOf(key)} empty.`);
 		return '';
 	}
 	const text = await app.vault.cachedRead(template);
-	return fillTemplate(text, period, new Date(), formatDate);
+	return fillTemplate(text, period, new Date(), formatDate, namesOf(settings).nameOf(key));
 }
 
 /** Periodic Notes' settings key and default format for each kind. */

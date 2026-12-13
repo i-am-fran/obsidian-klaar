@@ -36,7 +36,7 @@ function formatOf(formats: NoteFormats, kind: PeriodKind): string {
 const LOCAL_ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xbe6, 0xce6, 0xf20, 0x1040, 0x17e0];
 
 /** `text` with digits of other scripts (`٢٠٢٦`) written as 0-9 (`2026`), so paths match Klaar's keys. */
-function asciiDigits(text: string): string {
+export function asciiDigits(text: string): string {
 	return text.replace(/\p{Nd}/gu, (ch) => {
 		const code = ch.codePointAt(0) ?? 0;
 		const zero = LOCAL_ZEROS.find((z) => code >= z && code <= z + 9);
@@ -81,13 +81,13 @@ export function isWeekName(name: string): boolean {
 
 /**
  * How to name week notes after copying a week format that numbers weeks differently from ISO, from what's in the
- * vault. Klaar's `>[[week]]` links are named the ISO way and Periodic Notes' week notes its own way, and only one can
- * stay right: with no week links nothing breaks, so match Periodic Notes; with no week notes, keep the links right.
+ * vault. Klaar's `>[[week]]` links and its own week notes are named the ISO way, Periodic Notes' week notes its own
+ * way, and a week-shaped name doesn't say which it is. With nothing in the vault, match Periodic Notes; with links
+ * but no week notes, keep the links right; with week notes, ask.
  */
 export function weekNamesChoice(found: { weekLinks: number; weekNotes: number }): 'format' | 'iso' | 'ask' {
-	if (found.weekLinks === 0) return 'format';
-	if (found.weekNotes === 0) return 'iso';
-	return 'ask';
+	if (found.weekNotes > 0) return 'ask';
+	return found.weekLinks === 0 ? 'format' : 'iso';
 }
 
 /** Note names for these formats. Only the week format changes names; the others must name notes by their key. */
@@ -263,11 +263,19 @@ export function yearTurnKey(kind: PeriodKind, today: IsoDate): string {
  * its Monday's calendar month, where `YYYY` is right. Text in [brackets] is left alone.
  */
 export function weekYearFix(fmt: string): string | null {
-	const parts = fmt.split(/(\[[^\]]*\])/);
-	const tokens = parts.filter((p) => !p.startsWith('[')).join('');
+	const token = weekYearToken(fmt);
+	if (!token) return null;
+	return fmt
+		.split(/(\[[^\]]*\])/)
+		.map((p) => (p.startsWith('[') ? p : p.replace(/Y/g, token[0] ?? 'G')))
+		.join('');
+}
+
+/** The week year `weekYearFix` writes for `fmt` (`GGGG`, or `gggg` with locale weeks), or null when it needs no fix. */
+export function weekYearToken(fmt: string): 'GGGG' | 'gggg' | null {
+	const tokens = fmt.replace(/\[[^\]]*\]/g, '');
 	if (!/Y/.test(tokens) || /[QMD]/.test(tokens)) return null;
-	const weekYear = /w/.test(tokens) && !/W/.test(tokens) ? 'g' : 'G';
-	return parts.map((p) => (p.startsWith('[') ? p : p.replace(/Y/g, weekYear))).join('');
+	return /w/.test(tokens) && !/W/.test(tokens) ? 'gggg' : 'GGGG';
 }
 
 /** One period kind's settings in Daily notes or Periodic Notes. */
