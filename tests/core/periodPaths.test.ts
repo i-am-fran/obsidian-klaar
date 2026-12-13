@@ -6,9 +6,11 @@ import {
 	formatProblem,
 	importNoteSettings,
 	periodKeyForPath,
+	periodNames,
 	periodNotePath,
 	type NoteFormats,
 } from '../../src/core/periodPaths';
+import { adjacentPeriod, parsePeriodKey } from '../../src/core/periods';
 
 // Obsidian's moment only exists inside the app; the tests use the same version from npm.
 vi.mock('obsidian', async () => ({ moment: (await import('moment')).default }));
@@ -72,6 +74,42 @@ describe('periodNotePath', () => {
 	});
 });
 
+describe('periodNames', () => {
+	const locale = periodNames({ ...flat, week: 'gggg-[W]ww' }, format);
+	it('names a week the way its format writes the Monday', () => {
+		// In moment's default locale (weeks from Sunday), the week of Monday 4 January 2027 is week 2.
+		expect(locale.nameOf('2027-W01')).toBe('2027-W02');
+		expect(locale.nameOf('2026-W53')).toBe('2027-W01');
+		expect(periodNotePath('J', '2027-W01', { ...flat, week: 'gggg-[W]ww' }, format)).toBe('J/2027-W02.md');
+	});
+	it('reads a week name back to its ISO week', () => {
+		expect(locale.keyOf('2027-W02')).toBe('2027-W01');
+		expect(locale.keyOf('2027-W01')).toBe('2026-W53');
+		expect(locale.keyOf('Meeting notes')).toBeNull();
+	});
+	it('round-trips every week from 2018 to 2031', () => {
+		let week = parsePeriodKey('2018-W01');
+		while (week && week.start < '2032-01-01') {
+			expect(locale.keyOf(locale.nameOf(week.key))).toBe(week.key);
+			week = adjacentPeriod('week', week, 1);
+		}
+	});
+	it('leaves other periods and the default week format named by their key', () => {
+		const iso = periodNames(flat, format);
+		for (const key of ['2027-W01', '2026-12-11', '2026-12', '2026-Q4', '2026']) {
+			expect(iso.nameOf(key)).toBe(key);
+			expect(iso.keyOf(key)).toBe(key);
+		}
+		for (const key of ['2026-12-11', '2026-12', '2026-Q4', '2026']) {
+			expect(locale.nameOf(key)).toBe(key);
+			expect(locale.keyOf(key)).toBe(key);
+		}
+	});
+	it('finds a note named by its format', () => {
+		expect(periodKeyForPath('J/2027-W02.md', 'J', locale)).toBe('2027-W01');
+	});
+});
+
 describe('periodKeyForPath', () => {
 	it('returns the key for a note directly in the folder', () => {
 		expect(periodKeyForPath('Periodic/2026-10-19.md', 'Periodic')).toBe('2026-10-19');
@@ -115,11 +153,14 @@ describe('formatProblem', () => {
 		expect(formatProblem('day', 'YYYY/DD.MM.YYYY', format)).toBe('The file name must look like 2026-01-01, not 01.01.2026.');
 		expect(formatProblem('month', 'YYYY/MMMM', format)).toBe('The file name must look like 2026-01, not January.');
 	});
-	it('accepts common week formats whose numbers drift from ISO weeks at year ends', () => {
-		// Klaar names the file by the key anyway, so only the shape of the name matters.
-		for (const fmt of ['YYYY/MM/YYYY-[W]ww', 'YYYY-[W]WW', 'gggg-[W]ww']) {
+	it('accepts week formats that name every week differently, like Periodic Notes', () => {
+		for (const fmt of ['gggg-[W]ww', 'YYYY/MM/gggg-[W]ww', 'GGGG-[W]WW']) {
 			expect(formatProblem('week', fmt, format)).toBeNull();
 		}
+	});
+	it('catches a week format that gives two weeks the same name', () => {
+		// YYYY is the calendar year, so ISO 2018-W01 (from 1 January 2018) and 2019-W01 (from 31 December 2018) clash.
+		expect(formatProblem('week', 'YYYY-[W]WW', format)).toBe('Two weeks would get the same file name, 2018-W01.');
 	});
 	it('names a week file name that is not a week', () => {
 		expect(formatProblem('week', 'YYYY/MMMM', format)).toBe('The file name must look like 2026-W01, not December.');

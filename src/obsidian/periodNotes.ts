@@ -1,6 +1,6 @@
 import { type App, Notice, type TFile, moment, type PaneType } from 'obsidian';
 import { fillTemplate, type DateFormatter } from '../core/noteTemplate';
-import { DEFAULT_NOTE_FORMATS, periodKeyForPath, periodNotePath, type NoteSource } from '../core/periodPaths';
+import { DEFAULT_NOTE_FORMATS, periodKeyForPath, periodNames, periodNotePath, type NoteSource, type PeriodNames } from '../core/periodPaths';
 import { parsePeriodKey, type Period, type PeriodKind } from '../core/periods';
 import { addTaskLine } from '../core/taskLine';
 import type { KlaarSettings } from '../settings';
@@ -17,6 +17,15 @@ export const formatDate: DateFormatter = (date, format) => {
 	return typedMoment(date).format(format);
 };
 
+let cachedNames: { week: string; names: PeriodNames } | null = null;
+
+/** How period notes and the links to them are named with these settings (only the week format changes names). */
+export function namesOf(settings: Pick<KlaarSettings, 'noteFormats'>): PeriodNames {
+	const week = settings.noteFormats.week;
+	if (cachedNames?.week !== week) cachedNames = { week, names: periodNames(settings.noteFormats, formatDate) };
+	return cachedNames.names;
+}
+
 /** Where the note for `key` goes: the journal folder, then its kind's note format. */
 export function notePathFor(settings: KlaarSettings, key: string): string {
 	return periodNotePath(settings.periodFolder, key, settings.noteFormats, formatDate);
@@ -29,16 +38,17 @@ export function notePathFor(settings: KlaarSettings, key: string): string {
 export function findPeriodNote(app: App, settings: KlaarSettings, key: string): TFile | null {
 	const atPath = app.vault.getFileByPath(notePathFor(settings, key));
 	if (atPath) return atPath;
-	const named = app.metadataCache.getFirstLinkpathDest(key, '');
+	const names = namesOf(settings);
+	const named = app.metadataCache.getFirstLinkpathDest(names.nameOf(key), '');
 	if (!named) return null;
-	if (periodKeyForPath(named.path, settings.periodFolder) === key) return named;
+	if (periodKeyForPath(named.path, settings.periodFolder, names) === key) return named;
 	// A namesake outside the journal folder won the link; look through the vault for the one inside it (rare).
-	return app.vault.getMarkdownFiles().find((f) => periodKeyForPath(f.path, settings.periodFolder) === key) ?? null;
+	return app.vault.getMarkdownFiles().find((f) => periodKeyForPath(f.path, settings.periodFolder, names) === key) ?? null;
 }
 
-/** The period a file represents, or null if it is not a period note in `folder`. */
-export function periodOfFile(file: TFile, folder: string): Period | null {
-	const key = periodKeyForPath(file.path, folder);
+/** The period a file represents, or null if it is not a period note in the journal folder. */
+export function periodOfFile(file: TFile, settings: Pick<KlaarSettings, 'periodFolder' | 'noteFormats'>): Period | null {
+	const key = periodKeyForPath(file.path, settings.periodFolder, namesOf(settings));
 	return key ? parsePeriodKey(key) : null;
 }
 
@@ -49,10 +59,11 @@ export async function openPeriodNote(app: App, settings: KlaarSettings, key: str
 	if (!findPeriodNote(app, settings, key) && !(await confirmCreate(app, notePathFor(settings, key)))) return;
 	const file = await ensurePeriodNote(app, settings, key);
 
-	const other = app.metadataCache.getFirstLinkpathDest(key, '');
+	const name = namesOf(settings).nameOf(key);
+	const other = app.metadataCache.getFirstLinkpathDest(name, '');
 	if (other && other.path !== file.path && !warnedKeys.has(key)) {
 		warnedKeys.add(key);
-		new Notice(`Another note is also named "${key}". Klaar uses ${file.path}.`);
+		new Notice(`Another note is also named "${name}". Klaar uses ${file.path}.`);
 	}
 
 	await app.workspace.getLeaf(newLeaf).openFile(file);

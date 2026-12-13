@@ -5,7 +5,7 @@ import { markersOf, removeDoneStamp, setChecked } from '../core/taskLine';
 import { extractTasks, locateTaskLine, type TaskRef } from '../core/tasks';
 import type { KlaarSettings } from '../settings';
 import { editTask } from './editTask';
-import { periodOfFile } from './periodNotes';
+import { namesOf, periodOfFile } from './periodNotes';
 
 /** Every task in the vault, kept in memory. Fires 'updated' (debounced) when it changes. */
 export class TaskIndex extends Events {
@@ -88,7 +88,7 @@ export class TaskIndex extends Events {
 		const parents = new Map(items.map((item) => [item.position.start.line, item.parent]));
 		// Same split as editTask, so `raw` matches byte-for-byte.
 		const settings = this.getSettings();
-		const period = periodOfFile(file, settings.periodFolder);
+		const period = periodOfFile(file, settings);
 		const headings = (cache?.headings ?? []).map((h) => ({ line: h.position.start.line, heading: h.heading }));
 		return extractTasks(
 			file.path,
@@ -100,6 +100,7 @@ export class TaskIndex extends Events {
 			settings.slashInProgress,
 			markersOf(settings),
 			parents,
+			namesOf(settings),
 		);
 	}
 

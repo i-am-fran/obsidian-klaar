@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_NOTE_FORMATS } from '../../src/core/periodPaths';
 
 vi.mock('obsidian', () => {
 	class Events {
@@ -59,7 +60,7 @@ async function setup(mode: 'source' | 'preview', editorText: string, before = '-
 		metadataCache: { getFileCache: () => cache },
 		workspace: { getActiveViewOfType: () => view },
 	};
-	const index = new TaskIndex(app as never, () => ({ periodFolder: 'Journal', stampDone: true }) as never);
+	const index = new TaskIndex(app as never, () => ({ periodFolder: 'Journal', noteFormats: DEFAULT_NOTE_FORMATS, stampDone: true }) as never);
 	await index.build();
 	const tick = async (after = '- [x] A\n') => {
 		disk = after;
@@ -111,7 +112,7 @@ describe('TaskIndex build', () => {
 			vault: { getMarkdownFiles: () => [withTask, noTasks, noCache], cachedRead: read },
 			metadataCache: { getFileCache: (f: { path: string }) => caches[f.path] ?? null },
 		};
-		const index = new TaskIndex(app as never, () => ({ periodFolder: 'Journal', stampDone: true, tags: [] }) as never);
+		const index = new TaskIndex(app as never, () => ({ periodFolder: 'Journal', noteFormats: DEFAULT_NOTE_FORMATS, stampDone: true, tags: [] }) as never);
 		await index.build();
 		expect(read.mock.calls.map(([f]) => f.path)).toEqual(['a.md']);
 		expect(index.all().map((t) => t.path)).toEqual(['a.md']);
@@ -133,7 +134,7 @@ describe('TaskIndex build', () => {
 			},
 			metadataCache: { getFileCache: () => cache },
 		};
-		const index = new TaskIndex(app as never, () => ({ periodFolder: 'Journal', stampDone: true, tags: [] }) as never);
+		const index = new TaskIndex(app as never, () => ({ periodFolder: 'Journal', noteFormats: DEFAULT_NOTE_FORMATS, stampDone: true, tags: [] }) as never);
 		await index.build();
 		hold = true;
 		text = '- [ ] B\n';
@@ -159,7 +160,7 @@ describe('TaskIndex build', () => {
 			},
 			metadataCache: { getFileCache: () => cache },
 		};
-		const index = new TaskIndex(app as never, () => ({ periodFolder: 'Journal', stampDone: false, tags: [] }) as never);
+		const index = new TaskIndex(app as never, () => ({ periodFolder: 'Journal', noteFormats: DEFAULT_NOTE_FORMATS, stampDone: false, tags: [] }) as never);
 		const rebuild = index.build();
 		await Promise.resolve();
 		(index as unknown as { onChanged: (f: unknown, d: string, c: unknown) => void }).onChanged(file, '- [ ] B\n', cache);

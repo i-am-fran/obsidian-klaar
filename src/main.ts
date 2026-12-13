@@ -5,7 +5,7 @@ import { todayIso } from './core/dates';
 import { PERIOD_ORDER, adjacentPeriod, periodOf, type Period, type PeriodKind } from './core/periods';
 import { DEFAULT_SETTINGS, type KlaarSettings, KlaarSettingTab } from './settings';
 import { TaskIndex } from './obsidian/taskIndex';
-import { openPeriodNote, periodOfFile } from './obsidian/periodNotes';
+import { namesOf, openPeriodNote, periodOfFile } from './obsidian/periodNotes';
 import { movesPhysically, placeInPeriodNote } from './obsidian/moveTask';
 import { blockForPeriodNote, blocksForLines, openTopLevelBlocks, type TaskBlock } from './core/taskMove';
 import { DEFAULT_TAG_RULES, canMarkInProgress, cyclePriorityTag, normaliseTagRules, toggleInProgress } from './core/tagRules';
@@ -484,10 +484,10 @@ export default class KlaarPlugin extends Plugin {
 			new Notice('Those tasks changed. Try again.');
 			return;
 		}
-		const sameNote = periodOfFile(file, this.settings.periodFolder)?.key === key;
+		const sameNote = periodOfFile(file, this.settings)?.key === key;
 		if (sameNote || !movesPhysically(file, this.settings)) {
 			const next = [...lines];
-			for (const b of blocks) next[b.start] = setSchedule(b.lines[0] as string, sameNote ? null : key);
+			for (const b of blocks) next[b.start] = setSchedule(b.lines[0] as string, sameNote ? null : key, namesOf(this.settings));
 			this.replaceLines(editor, lines, next);
 			return;
 		}
@@ -495,7 +495,7 @@ export default class KlaarPlugin extends Plugin {
 			this.app,
 			this.settings,
 			key,
-			blocks.map((b) => blockForPeriodNote(b.lines)),
+			blocks.map((b) => blockForPeriodNote(b.lines, namesOf(this.settings))),
 		);
 		const moved = new Set(blocks.flatMap((b) => b.lines.map((_, i) => b.start + i)));
 		const kept = lines.filter((_, i) => !moved.has(i));
@@ -509,7 +509,7 @@ export default class KlaarPlugin extends Plugin {
 	 */
 	private browseAnchor(kind: PeriodKind): Period {
 		const file = this.app.workspace.getActiveViewOfType(MarkdownView)?.file;
-		const note = file ? periodOfFile(file, this.settings.periodFolder) : null;
+		const note = file ? periodOfFile(file, this.settings) : null;
 		if (note && PERIOD_ORDER.indexOf(note.kind) <= PERIOD_ORDER.indexOf(kind)) return note;
 		return periodOf('day', todayIso());
 	}
@@ -519,7 +519,7 @@ export default class KlaarPlugin extends Plugin {
 		const lineNumber = editor.getCursor().line;
 		openScheduleModal(this.app, this.settings.periods, (key) => {
 			const line = editor.getLine(lineNumber);
-			if (parseTaskLine(line, markersOf(this.settings))) editor.setLine(lineNumber, setSchedule(line, key));
+			if (parseTaskLine(line, markersOf(this.settings))) editor.setLine(lineNumber, setSchedule(line, key, namesOf(this.settings)));
 		});
 	}
 

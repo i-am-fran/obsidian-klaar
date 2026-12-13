@@ -7,7 +7,7 @@ import { scheduleStatuses } from '../core/query';
 import { setSchedule } from '../core/taskLine';
 import { editTask } from '../obsidian/editTask';
 import { sendTaskWithNotice } from '../obsidian/moveTask';
-import { findPeriodNote, openPeriodNote, periodOfFile } from '../obsidian/periodNotes';
+import { findPeriodNote, namesOf, openPeriodNote, periodOfFile } from '../obsidian/periodNotes';
 import type { TaskIndex } from '../obsidian/taskIndex';
 import type { KlaarSettings } from '../settings';
 
@@ -100,7 +100,7 @@ export class CalendarView extends ItemView {
 	/** Key of the period note open in the editor, or null. */
 	private currentOpenKey(): string | null {
 		const file = this.app.workspace.getActiveFile();
-		return file ? (periodOfFile(file, this.deps.getSettings().periodFolder)?.key ?? null) : null;
+		return file ? (periodOfFile(file, this.deps.getSettings())?.key ?? null) : null;
 	}
 
 	/** Redraws only when the open period note changed. */
@@ -225,7 +225,7 @@ export class CalendarView extends ItemView {
 				sendTaskWithNotice(this.app, this.deps.getSettings(), ref, day.date).catch(() => new Notice("Couldn't move the task."));
 				return;
 			}
-			editTask(this.app, ref, (line) => setSchedule(line, day.date)).catch(() => new Notice("Couldn't update the task."));
+			editTask(this.app, ref, (line) => setSchedule(line, day.date, namesOf(this.deps.getSettings()))).catch(() => new Notice("Couldn't update the task."));
 		});
 	}
 }

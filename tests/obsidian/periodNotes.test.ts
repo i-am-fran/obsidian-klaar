@@ -7,7 +7,7 @@ vi.mock('obsidian', async () => {
 });
 
 import { DEFAULT_SETTINGS, type KlaarSettings } from '../../src/settings';
-import { ensurePeriodNote, findPeriodNote, readNoteSources } from '../../src/obsidian/periodNotes';
+import { ensurePeriodNote, findPeriodNote, periodOfFile, readNoteSources } from '../../src/obsidian/periodNotes';
 
 const settings = (over: Partial<KlaarSettings> = {}): KlaarSettings => ({
 	...DEFAULT_SETTINGS,
@@ -63,6 +63,21 @@ describe('findPeriodNote', () => {
 	it('ignores a note with that name outside the journal folder', () => {
 		const { app } = fakeApp(['Elsewhere/2026-12-11.md']);
 		expect(findPeriodNote(app, settings(), '2026-12-11')).toBeNull();
+	});
+});
+
+describe('week notes named by a format like Periodic Notes', () => {
+	const weeks = settings({ noteFormats: { ...DEFAULT_SETTINGS.noteFormats, week: 'gggg-[W]ww' } });
+	it('finds the note by its formatted name', () => {
+		const { app } = fakeApp(['_Today/2027-W02.md']);
+		expect(findPeriodNote(app, weeks, '2027-W01')?.path).toBe('_Today/2027-W02.md');
+	});
+	it('reads the period from the formatted name', () => {
+		expect(periodOfFile({ path: '_Today/2027-W02.md' } as never, weeks)?.key).toBe('2027-W01');
+	});
+	it('creates a new note under its formatted name', async () => {
+		const { app } = fakeApp([]);
+		expect((await ensurePeriodNote(app, weeks, '2027-W01')).path).toBe('_Today/2027-W02.md');
 	});
 });
 

@@ -2,7 +2,7 @@
 
 ## 2026.12.4
 
-- Week formats like `YYYY-[W]WW` no longer show a warning.
+- Week notes are named and found like Periodic Notes, so week formats like `gggg-[W]ww` work.
 - Note formats now work in Arabic, Persian, Hindi and other languages with their own digits.
 
 ## 2026.12.3

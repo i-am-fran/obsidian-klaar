@@ -1,3 +1,4 @@
+import { ISO_NAMES, type PeriodNames } from './periodPaths';
 import type { IsoDate } from './dates';
 import { periodOf, type EnabledPeriods } from './periods';
 import { isOpen, isOverdue, taskPeriod, type TaskGroup } from './query';
@@ -302,17 +303,17 @@ export function rewriteForColumn(
 	line: string,
 	by: BoardBy,
 	id: ColumnId,
-	ctx: { today: IsoDate; rules: TagRule[]; stampDone: boolean; useMarker: boolean; tagColumns?: string[] },
+	ctx: { today: IsoDate; rules: TagRule[]; stampDone: boolean; useMarker: boolean; tagColumns?: string[]; names?: PeriodNames },
 ): string {
-	const { today, rules, stampDone, useMarker, tagColumns = [] } = ctx;
+	const { today, rules, stampDone, useMarker, tagColumns = [], names = ISO_NAMES } = ctx;
 	if (by === 'priority') {
 		const level = PRIORITY_OF_ID[id];
 		return level === undefined ? line : setPriorityTag(line, level, rules);
 	}
 	if (by === 'date') {
-		if (id === 'today') return setSchedule(line, today);
-		if (id === 'this-week') return setSchedule(line, periodOf('week', today).key);
-		if (id === 'undated') return setSchedule(line, null);
+		if (id === 'today') return setSchedule(line, today, names);
+		if (id === 'this-week') return setSchedule(line, periodOf('week', today).key, names);
+		if (id === 'undated') return setSchedule(line, null, names);
 		return line;
 	}
 	// Every status column drops the view's tag-column tags, so the card leaves its tag column.

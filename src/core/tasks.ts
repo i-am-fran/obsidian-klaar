@@ -2,6 +2,7 @@ import type { IsoDate } from './dates';
 import type { Period } from './periods';
 import { isInProgress, meaningOf, type TagRule } from './tagRules';
 import { headingAt, tagsOf, type HeadingPos } from './taskFields';
+import { ISO_NAMES, type PeriodNames } from './periodPaths';
 import { ALL_MARKERS, parseTaskLine, type MarkerSettings, type Priority } from './taskLine';
 
 export interface TaskRef {
@@ -43,7 +44,8 @@ export interface TaskRef {
 /**
  * Builds task records for the listed lines; lines that are not tasks are skipped. `useMarker`: `[/]` means in progress.
  * `markers`: whether `[>]`, `[<]`, `[?]` and `[I]` are tasks. `parents`: each list item's line to its parent item's line (none, or
- * negative, at the top of a list), so a task under another task, even through plain bullets, is a subtask.
+ * negative, at the top of a list), so a task under another task, even through plain bullets, is a subtask. `names`: how
+ * schedule links name periods.
  */
 export function extractTasks(
 	path: string,
@@ -55,12 +57,13 @@ export function extractTasks(
 	useMarker = false,
 	markers: MarkerSettings = ALL_MARKERS,
 	parents: ReadonlyMap<number, number> = new Map(),
+	names: PeriodNames = ISO_NAMES,
 ): TaskRef[] {
 	const tasks: TaskRef[] = [];
 	for (const line of taskLines) {
 		const raw = lines[line];
 		if (raw === undefined) continue;
-		const parsed = parseTaskLine(raw, markers);
+		const parsed = parseTaskLine(raw, markers, names);
 		if (!parsed) continue;
 		const explicit = parsed.scheduleKey !== null;
 		const tags = tagsOf(parsed.text);
