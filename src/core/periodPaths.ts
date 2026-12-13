@@ -121,12 +121,13 @@ function weekKeyForName(name: string, year: number, week: number, nameOf: (key: 
 
 /**
  * Vault path of the note for a period key: `folder`, the folders its kind's format names (formatted on the period's
- * first day, so a week by its Monday), then the note's name: the key itself, or for a week what its format says.
+ * first day, so a week by its Monday), then the note's name from `names`: the key itself unless week notes are named
+ * by their format.
  */
-export function periodNotePath(folder: string, key: string, formats: NoteFormats, format: DateFormatter): string {
+export function periodNotePath(folder: string, key: string, formats: NoteFormats, format: DateFormatter, names: PeriodNames = ISO_NAMES): string {
 	const period = parsePeriodKey(key);
 	const dirs = period ? (formatParts(key, formatOf(formats, period.kind), format)?.dirs ?? []) : [];
-	const name = periodNames(formats, format).nameOf(key);
+	const name = names.nameOf(key);
 	return [cleanFolder(folder), ...dirs, `${name}.md`].filter((p) => p !== '').join('/');
 }
 
@@ -136,6 +137,21 @@ export function periodKeyForPath(path: string, folder: string, names: PeriodName
 	const prefix = dir === '' ? '' : `${dir}/`;
 	if (!path.startsWith(prefix) || !path.endsWith('.md')) return null;
 	return names.keyOf(path.slice(path.lastIndexOf('/') + 1, -'.md'.length));
+}
+
+/**
+ * The first week from `from` (looking a few years ahead) that `fmt` names differently from its ISO key, like
+ * `{ key: '2027-W01', name: '2027-W02' }` for `gggg-[W]ww` where weeks start on Sunday. Null when it names them all by ISO.
+ */
+export function weekDrift(fmt: string, format: DateFormatter, from: string): { key: string; name: string } | null {
+	const names = periodNames({ ...DEFAULT_NOTE_FORMATS, week: fmt }, format);
+	let week = parsePeriodKey(from);
+	for (let i = 0; week && i < 5 * 53; i++) {
+		const name = names.nameOf(week.key);
+		if (name !== week.key) return { key: week.key, name };
+		week = adjacentPeriod('week', week, 1);
+	}
+	return null;
 }
 
 /** Weeks a week format must name apart and read back: a few years, with weeks 53 and the turns of the year. */

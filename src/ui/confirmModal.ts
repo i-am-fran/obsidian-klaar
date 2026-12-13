@@ -5,6 +5,8 @@ interface ConfirmOptions {
 	message: string;
 	/** The button that says yes. */
 	action: string;
+	/** The button that says no; Cancel when left out. */
+	cancel?: string;
 }
 
 class ConfirmModal extends Modal {
@@ -22,7 +24,7 @@ class ConfirmModal extends Modal {
 		this.setTitle(this.options.title);
 		this.contentEl.createEl('p', { text: this.options.message });
 		new Setting(this.contentEl)
-			.addButton((b) => b.setButtonText('Cancel').onClick(() => this.close()))
+			.addButton((b) => b.setButtonText(this.options.cancel ?? 'Cancel').onClick(() => this.close()))
 			.addButton((b) =>
 				b
 					.setButtonText(this.options.action)

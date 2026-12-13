@@ -10,8 +10,8 @@ import {
 	type SettingDefinitionPage,
 } from 'obsidian';
 import { todayIso } from './core/dates';
-import { DEFAULT_NOTE_FORMATS, cleanFolder, formatProblem, importNoteSettings, type NoteFormats } from './core/periodPaths';
-import { periodOf, type EnabledPeriods, type PeriodKind } from './core/periods';
+import { DEFAULT_NOTE_FORMATS, cleanFolder, formatProblem, importNoteSettings, weekDrift, type NoteFormats } from './core/periodPaths';
+import { parsePeriodKey, periodOf, type EnabledPeriods, type PeriodKind } from './core/periods';
 import { formatDate, notePathFor, readNoteSources } from './obsidian/periodNotes';
 import { confirm } from './ui/confirmModal';
 import type { DateLabelStyle } from './core/dateLabels';
@@ -49,8 +49,10 @@ export interface KlaarSettings {
 	moveTo: MovePosition;
 	/** Vault path of the template a new period note of each kind starts from; '' starts it empty. */
 	templates: Record<PeriodKind, string>;
-	/** Moment format of each kind's path below the journal folder (`YYYY/MM/YYYY-MM-DD`); its file name part is always the key. */
+	/** Moment format of each kind's path below the journal folder (`YYYY/MM/YYYY-MM-DD`); its file name part is the key, except for weeks named by their format. */
 	noteFormats: NoteFormats;
+	/** Week notes and links to them are named by the week format, like Periodic Notes, instead of by the ISO week. */
+	weekNamesFromFormat: boolean;
 }
 
 export type DoneStampStyle = 'muted' | 'hidden' | 'chip';
@@ -74,6 +76,7 @@ export const DEFAULT_SETTINGS: KlaarSettings = {
 	moveTo: 'end',
 	templates: { day: '', week: '', month: '', quarter: '', year: '' },
 	noteFormats: { ...DEFAULT_NOTE_FORMATS },
+	weekNamesFromFormat: false,
 };
 
 const PERIOD_TOGGLES: { kind: PeriodKind; name: string }[] = [
@@ -100,6 +103,20 @@ const MARKER_ALIASES = ['status', 'checkbox', 'task marker'];
 
 const FEEDBACK_URL = `mailto:iamfranrealm@icloud.com?subject=${encodeURIComponent('Klaar feedback')}`;
 const COFFEE_URL = 'https://www.buymeacoffee.com/iamfran';
+
+interface WeekDriftNote {
+	key: string;
+	name: string;
+	/** The week's Monday, like 4 January 2027. */
+	date: string;
+}
+
+/** The first week from this year's first that `fmt` names differently from ISO, to show what the difference means. */
+function weekDriftNote(fmt: string): WeekDriftNote | null {
+	const drift = weekDrift(fmt, formatDate, `${todayIso().slice(0, 4)}-W01`);
+	const start = drift ? parsePeriodKey(drift.key)?.start : undefined;
+	return drift && start ? { ...drift, date: formatDate(start, 'D MMMM YYYY') } : null;
+}
 
 export class KlaarSettingTab extends PluginSettingTab {
 	constructor(
@@ -258,6 +275,16 @@ export class KlaarSettingTab extends PluginSettingTab {
 							control: { type: 'file', key: `${TEMPLATE_KEY}${kind}`, filter: (file: TFile) => file.extension === 'md' },
 						},
 						{ name: 'Format', searchable: false, visible: on, render: (setting) => this.renderFormatRow(setting, kind) },
+						...(kind === 'week'
+							? [
+									{
+										name: 'Name week notes by this format',
+										desc: 'Like Periodic Notes, instead of by ISO week. Turn on if Periodic Notes made your week notes; leave off if Klaar made them.',
+										visible: on,
+										control: { type: 'toggle' as const, key: 'weekNamesFromFormat' },
+									},
+								]
+							: []),
 					],
 				},
 			],
@@ -269,11 +296,22 @@ export class KlaarSettingTab extends PluginSettingTab {
 		const settings = this.plugin.settings;
 		const describe = () => {
 			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
+			const drift = kind === 'week' && !problem ? weekDriftNote(settings.noteFormats.week) : null;
 			const desc = createFragment((f) => {
 				f.appendText(
-					'Folders for new notes, like YYYY/MM/YYYY-MM-DD. Text in [brackets] is kept as written; the file name is always the date as Klaar writes it.',
+					kind === 'week'
+						? 'Folders for new notes, like GGGG/GGGG-[W]WW. Text in [brackets] is kept as written; the file name is the ISO week unless you name week notes by this format.'
+						: 'Folders for new notes, like YYYY/MM/YYYY-MM-DD. Text in [brackets] is kept as written; the file name is always the date as Klaar writes it.',
 				);
 				f.createEl('br');
+				if (drift) {
+					f.appendText(
+						settings.weekNamesFromFormat
+							? `Week notes are named by this format: the week of ${drift.date} is ${drift.name}, where ISO weeks call it ${drift.key}.`
+							: `This format numbers some weeks differently from ISO weeks: it calls the week of ${drift.date} ${drift.name}, where ISO weeks call it ${drift.key}. Klaar uses ISO weeks unless you turn on Name week notes by this format below.`,
+					);
+					f.createEl('br');
+				}
 				f.createSpan({
 					text: problem ?? `Today's: ${notePathFor(settings, periodOf(kind, todayIso()).key)}`,
 					cls: problem ? 'mod-warning' : '',
@@ -288,7 +326,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 				.onChange(async (value) => {
 					settings.noteFormats[kind] = value.trim() || DEFAULT_NOTE_FORMATS[kind];
 					describe();
-					await this.plugin.saveSettings();
+					await this.plugin.saveNameSettings();
 				}),
 		);
 		describe();
@@ -323,6 +361,9 @@ export class KlaarSettingTab extends PluginSettingTab {
 		settings.periodFolder = imported.folder;
 		Object.assign(settings.noteFormats, imported.formats);
 		Object.assign(settings.templates, imported.templates);
+		const week = imported.formats.week;
+		const drift = week && !formatProblem('week', week, formatDate) ? weekDriftNote(week) : null;
+		if (drift) settings.weekNamesFromFormat = await this.askWeekNames(from, week ?? '', drift);
 		await this.plugin.saveSettings();
 		this.plugin.rebuildIndex();
 		this.update();
@@ -336,6 +377,22 @@ export class KlaarSettingTab extends PluginSettingTab {
 				? `Copied ${from} settings.`
 				: `Copied ${from} settings. Klaar names notes its own way:\n${problems.join('\n')}`,
 		);
+	}
+
+	/**
+	 * Copying a week format that numbers weeks differently from ISO: asks whether to name week notes by it. No (or
+	 * closing the dialog) keeps ISO names, so links to week notes Klaar already made keep pointing at the right week.
+	 */
+	private askWeekNames(from: string, week: string, drift: WeekDriftNote): Promise<boolean> {
+		return confirm(this.app, {
+			title: 'How should week notes be named?',
+			message:
+				`${from} names weeks with ${week}, which calls the week of ${drift.date} ${drift.name}, where Klaar's ISO weeks call it ${drift.key}. ` +
+				`If ${from} made your week notes, name them its way so Klaar finds them. ` +
+				'If Klaar already made week notes for you, keep ISO weeks so their links stay right. You can change this later under Weekly.',
+			action: `Like ${from}`,
+			cancel: 'ISO weeks',
+		});
 	}
 
 	/**
@@ -419,7 +476,10 @@ export class KlaarSettingTab extends PluginSettingTab {
 		else if (key === 'periodFolder') settings.periodFolder = cleanFolder(value as string);
 		else (settings as unknown as Record<string, unknown>)[key] = value;
 
-		if (TAG_KEYS.has(key)) {
+		if (key === 'weekNamesFromFormat') {
+			await this.plugin.saveNameSettings();
+			this.update();
+		} else if (TAG_KEYS.has(key)) {
 			await this.plugin.saveTagSettings();
 			if (key === 'slashInProgress' && !canMarkInProgress(settings.tags, settings.slashInProgress))
 				new Notice('To mark tasks in progress, add a tag under tags and set its role to in progress.');

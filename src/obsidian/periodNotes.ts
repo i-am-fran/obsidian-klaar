@@ -1,6 +1,6 @@
 import { type App, Notice, type TFile, moment, type PaneType } from 'obsidian';
 import { fillTemplate, type DateFormatter } from '../core/noteTemplate';
-import { DEFAULT_NOTE_FORMATS, periodKeyForPath, periodNames, periodNotePath, type NoteSource, type PeriodNames } from '../core/periodPaths';
+import { DEFAULT_NOTE_FORMATS, ISO_NAMES, formatProblem, periodKeyForPath, periodNames, periodNotePath, type NoteSource, type PeriodNames } from '../core/periodPaths';
 import { parsePeriodKey, type Period, type PeriodKind } from '../core/periods';
 import { addTaskLine } from '../core/taskLine';
 import type { KlaarSettings } from '../settings';
@@ -19,16 +19,23 @@ export const formatDate: DateFormatter = (date, format) => {
 
 let cachedNames: { week: string; names: PeriodNames } | null = null;
 
-/** How period notes and the links to them are named with these settings (only the week format changes names). */
-export function namesOf(settings: Pick<KlaarSettings, 'noteFormats'>): PeriodNames {
+/**
+ * How period notes and the links to them are named: by key, or with "Name week notes by this format" on, week notes
+ * by the week format like Periodic Notes. A week format with a problem (like two weeks sharing a name) stays on keys.
+ */
+export function namesOf(settings: Pick<KlaarSettings, 'noteFormats' | 'weekNamesFromFormat'>): PeriodNames {
 	const week = settings.noteFormats.week;
-	if (cachedNames?.week !== week) cachedNames = { week, names: periodNames(settings.noteFormats, formatDate) };
+	if (!settings.weekNamesFromFormat) return ISO_NAMES;
+	if (cachedNames?.week !== week) {
+		const usable = formatProblem('week', week, formatDate) === null;
+		cachedNames = { week, names: usable ? periodNames(settings.noteFormats, formatDate) : ISO_NAMES };
+	}
 	return cachedNames.names;
 }
 
 /** Where the note for `key` goes: the journal folder, then its kind's note format. */
 export function notePathFor(settings: KlaarSettings, key: string): string {
-	return periodNotePath(settings.periodFolder, key, settings.noteFormats, formatDate);
+	return periodNotePath(settings.periodFolder, key, settings.noteFormats, formatDate, namesOf(settings));
 }
 
 /**
@@ -47,7 +54,7 @@ export function findPeriodNote(app: App, settings: KlaarSettings, key: string): 
 }
 
 /** The period a file represents, or null if it is not a period note in the journal folder. */
-export function periodOfFile(file: TFile, settings: Pick<KlaarSettings, 'periodFolder' | 'noteFormats'>): Period | null {
+export function periodOfFile(file: TFile, settings: Pick<KlaarSettings, 'periodFolder' | 'noteFormats' | 'weekNamesFromFormat'>): Period | null {
 	const key = periodKeyForPath(file.path, settings.periodFolder, namesOf(settings));
 	return key ? parsePeriodKey(key) : null;
 }

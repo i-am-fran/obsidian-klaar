@@ -8,6 +8,7 @@ import {
 	periodKeyForPath,
 	periodNames,
 	periodNotePath,
+	weekDrift,
 	type NoteFormats,
 } from '../../src/core/periodPaths';
 import { adjacentPeriod, parsePeriodKey } from '../../src/core/periods';
@@ -80,7 +81,9 @@ describe('periodNames', () => {
 		// In moment's default locale (weeks from Sunday), the week of Monday 4 January 2027 is week 2.
 		expect(locale.nameOf('2027-W01')).toBe('2027-W02');
 		expect(locale.nameOf('2026-W53')).toBe('2027-W01');
-		expect(periodNotePath('J', '2027-W01', { ...flat, week: 'gggg-[W]ww' }, format)).toBe('J/2027-W02.md');
+		expect(periodNotePath('J', '2027-W01', { ...flat, week: 'gggg-[W]ww' }, format, locale)).toBe('J/2027-W02.md');
+		// Without the names (the setting is off), the note keeps its ISO name.
+		expect(periodNotePath('J', '2027-W01', { ...flat, week: 'gggg-[W]ww' }, format)).toBe('J/2027-W01.md');
 	});
 	it('reads a week name back to its ISO week', () => {
 		expect(locale.keyOf('2027-W02')).toBe('2027-W01');
@@ -107,6 +110,17 @@ describe('periodNames', () => {
 	});
 	it('finds a note named by its format', () => {
 		expect(periodKeyForPath('J/2027-W02.md', 'J', locale)).toBe('2027-W01');
+	});
+});
+
+describe('weekDrift', () => {
+	it('finds the first week, from a given one, that a format names differently from ISO', () => {
+		expect(weekDrift('gggg-[W]ww', format, '2027-W01')).toEqual({ key: '2027-W01', name: '2027-W02' });
+		expect(weekDrift('YYYY/MM/gggg-[W]ww', format, '2027-W01')).toEqual({ key: '2027-W01', name: '2027-W02' });
+	});
+	it('is null for formats that name weeks by ISO', () => {
+		expect(weekDrift('GGGG-[W]WW', format, '2027-W01')).toBeNull();
+		expect(weekDrift('GGGG/MM/GGGG-[W]WW', format, '2026-W01')).toBeNull();
 	});
 });
 

@@ -2,7 +2,7 @@
 
 ## 2026.12.4
 
-- Week notes are named and found like Periodic Notes, so week formats like `gggg-[W]ww` work.
+- New setting: **Name week notes by this format** names week notes like Periodic Notes, for formats like `gggg-[W]ww`.
 - Note formats now work in Arabic, Persian, Hindi and other languages with their own digits.
 
 ## 2026.12.3

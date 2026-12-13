@@ -1,6 +1,7 @@
 import { compareDeadline, parsePeriodKey, type Period } from './periods';
 import { isInProgress, meaningOf, type TagRule } from './tagRules';
 import { tagsOf } from './taskFields';
+import { ISO_NAMES, type PeriodNames } from './periodPaths';
 import { fenceAfter, indentWidth, parseTaskLine, taskBlockEnd, type MarkerSettings, type ParsedLine } from './taskLine';
 
 export interface SortOptions {
@@ -8,6 +9,8 @@ export interface SortOptions {
 	rules: TagRule[];
 	/** `[/]` means in progress; off, it reads as open. */
 	slashInProgress: boolean;
+	/** How schedule links name periods; ISO keys when left out. */
+	names?: PeriodNames;
 }
 
 /** Lower comes first: in progress, next, open, someday, question, idea, done, cancelled; priority orders the open and parked groups. */
@@ -73,7 +76,7 @@ export function sortTaskLists(lines: string[], options: SortOptions): string[] |
 	let fence: string | null = null;
 	for (let i = 0; i < lines.length; i++) {
 		const line = lines[i] as string;
-		const parsed = fence === null && indentWidth(line) === 0 ? parseTaskLine(line, options.markers) : null;
+		const parsed = fence === null && indentWidth(line) === 0 ? parseTaskLine(line, options.markers, options.names ?? ISO_NAMES) : null;
 		if (parsed) {
 			const end = taskBlockEnd(lines, i);
 			const block = lines.slice(i, end);

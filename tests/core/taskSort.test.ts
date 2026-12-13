@@ -1,5 +1,7 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { DEFAULT_TAG_RULES, type TagRule } from '../../src/core/tagRules';
+import { moment } from 'obsidian';
+import { DEFAULT_NOTE_FORMATS, periodNames } from '../../src/core/periodPaths';
 import { ALL_MARKERS } from '../../src/core/taskLine';
 import { sortOrderLabels, sortTaskLists, type SortOptions } from '../../src/core/taskSort';
 
@@ -8,7 +10,16 @@ const sort = (text: string, opts: Partial<SortOptions> = {}) =>
 
 const withDoing: TagRule[] = [...DEFAULT_TAG_RULES, { tag: 'doing', color: '#000', role: 'in-progress' }];
 
+vi.mock('obsidian', async () => ({ moment: (await import('moment')).default }));
+
 describe('sortTaskLists', () => {
+	test('reads week links by their note names', () => {
+		// With gggg-[W]ww, `2027-W01` is ISO 2026-W53, which ends on 3 January, before 5 January.
+		const names = periodNames({ ...DEFAULT_NOTE_FORMATS, week: 'gggg-[W]ww' }, (d, f) => moment(d).format(f));
+		expect(sort('- [ ] B >[[2027-01-05]]\n- [ ] A >[[2027-W01]]', { names })).toBe('- [ ] A >[[2027-W01]]\n- [ ] B >[[2027-01-05]]');
+		expect(sort('- [ ] B >[[2027-01-05]]\n- [ ] A >[[2027-W01]]')).toBeNull();
+	});
+
 	test('orders by marker', () => {
 		expect(sort('- [-] C\n- [x] D\n- [I] I\n- [?] Q\n- [<] S\n- [ ] T\n- [>] N\n- [/] P')).toBe(
 			'- [/] P\n- [>] N\n- [ ] T\n- [<] S\n- [?] Q\n- [I] I\n- [x] D\n- [-] C',

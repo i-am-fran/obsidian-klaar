@@ -404,7 +404,12 @@ export default class KlaarPlugin extends Plugin {
 	private sortTasks(editor: Editor, checking: boolean): boolean {
 		const markers = markersOf(this.settings);
 		const rewrite = (lines: string[]) =>
-			sortTaskLists(lines, { markers, rules: this.settings.tags, slashInProgress: this.settings.slashInProgress });
+			sortTaskLists(lines, {
+				markers,
+				rules: this.settings.tags,
+				slashInProgress: this.settings.slashInProgress,
+				names: namesOf(this.settings),
+			});
 		return this.confirmRewrite(editor, checking, rewrite, {
 			title: 'Sort tasks?',
 			message: `Each task list in this note is ordered ${sortOrderLabels(markers).join(', ')}, higher priority first within each, then the earliest date, subtasks moving with their task. Undo puts it back.`,
@@ -576,6 +581,13 @@ export default class KlaarPlugin extends Plugin {
 	/** Saves after a display setting changed: open editors redraw. */
 	async saveDisplaySettings(): Promise<void> {
 		await this.saveSettings();
+		this.refreshEditors();
+	}
+
+	/** Saves after a note format changed: links and note names are re-read, and open editors redraw their chips. */
+	async saveNameSettings(): Promise<void> {
+		await this.saveSettings();
+		this.rebuildIndex();
 		this.refreshEditors();
 	}
 
