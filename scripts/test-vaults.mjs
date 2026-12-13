@@ -124,7 +124,7 @@ vault('2 Daily notes in year and month folders', {
 			'Copy again and confirm: Folder becomes _Today, Daily → Format YYYY/MM/YYYY-MM-DD, Daily → Template Templates/Daily.md.',
 			"Daily → Format reads Today's: " + nested(today, key.day(today)),
 			'Weekly → Format: type GGGG/MM/GGGG-[W]WW. It shows ' + nested(monday(today), key.week(today)),
-			'Weekly → Format: type gggg-[W]ww. With US English it warns about a week whose name differs, and Weekly gets a warning dot after going back.',
+			'Weekly → Format: type gggg-[W]ww. With US English the line under it explains, with an example week, that this format numbers some weeks differently from ISO weeks; there is no warning dot.',
 			'Today’s note now shows its sections, and the calendar has dots on the days with notes.',
 			'Click a day next month in the calendar: Klaar creates it in its own year and month folders, from the template.',
 		]),
@@ -151,7 +151,7 @@ vault('3 Periodic Notes, a folder per kind', {
 		'Testing.md': guide('Periodic Notes, a folder per kind', [
 			'Settings → Klaar → Journal notes shows "Use Periodic Notes settings" (not Daily notes, even though it is on too).',
 			'Copy: the prompt says the folder becomes Journal, with daily [Daily]/YYYY/YYYY-MM-DD, weekly [Weekly]/gggg-[W]ww, monthly [Monthly]/YYYY-MM, yearly YYYY.',
-			'After copying, a notice warns that weekly names some weeks differently: Periodic Notes’ default counts weeks by your language. With a language whose weeks start on Monday (like English (UK)) there is no warning, which is right.',
+			'With US English, copying asks "How should week notes be named?", with an example week. With a language whose weeks start on Monday (like English (UK)) it doesn’t ask, which is right: the weeks match.',
 			'Weekly → Format: change to [Weekly]/GGGG-[W]WW: no warning in any language.',
 			'Quarterly keeps its own format (Periodic Notes had it off).',
 			'Today’s, this week’s, this month’s and this year’s notes all show their sections.',
@@ -210,6 +210,53 @@ vault('5 Day-first file names', {
 		]),
 		'Projects/Project.md': project(),
 		[`Diary/${today.format('DD.MM.YYYY')}.md`]: note(today.format('DD.MM.YYYY'), 'Written in a day-first note'),
+	},
+});
+
+// 6. Periodic Notes made the week notes with its default gggg-[W]ww, which in US English numbers some weeks
+// differently from ISO weeks. Notes and links use Periodic Notes' names, so they only line up with the setting on.
+const periodicWeek = (m) => m.format('gggg-[W]ww');
+let drift = monday(today);
+for (let i = 0; i < 106 && periodicWeek(drift) === key.week(drift); i++) drift = drift.clone().add(7, 'days');
+const after = drift.clone().add(7, 'days');
+const weekOf = (m) => m.format('D MMMM YYYY');
+vault('6 Periodic Notes week names', {
+	dailyNotes: false,
+	periodicNotes: {
+		daily: { enabled: true, folder: 'Journal/Daily', format: 'YYYY-MM-DD', template: '' },
+		weekly: { enabled: true, folder: 'Journal/Weekly', format: '', template: '' },
+		monthly: { enabled: false, folder: 'Journal', format: '', template: '' },
+		quarterly: { enabled: false, folder: 'Journal', format: '', template: '' },
+		yearly: { enabled: false, folder: 'Journal', format: '', template: '' },
+	},
+	files: {
+		'Testing.md': guide('Periodic Notes week names', [
+			'Obsidian → Settings → General → Language is English (US English, weeks start on Sunday). The steps below rely on it.',
+			`Periodic Notes named the week of ${weekOf(drift)} ${periodicWeek(drift)} (ISO calls it ${key.week(drift)}), and the week of ${weekOf(after)} ${periodicWeek(after)} (ISO: ${key.week(after)}).`,
+			'Before copying anything: Klaar looks in Daily/, so none of this shows yet.',
+			'Settings → Klaar → Journal notes → Use Periodic Notes settings → Copy. Klaar then asks "How should week notes be named?" and explains with an example week. Pick "ISO weeks" first.',
+			'Weekly page: "Name week notes by this format" is off, and the line under Format explains the difference, saying Klaar uses ISO weeks.',
+			`With it off, the "Week of ${weekOf(drift)}" task in Projects/Project.md has a chip for the wrong week, and clicking week ${drift.isoWeek()} in the calendar offers to create ${key.week(drift)}.md next to Periodic Notes' note.`,
+			'Turn "Name week notes by this format" on. The Format line now says week notes are named by this format.',
+			`Now week ${drift.isoWeek()} in the calendar opens Journal/Weekly/${periodicWeek(drift)}.md without asking, and the calendar shows its dot.`,
+			`Open Journal/Weekly/${periodicWeek(drift)}.md: its own task is there, and "Week of ${weekOf(drift)}" from the project shows in its Scheduled section.`,
+			`In the project, the chips for both week tasks read the weeks of ${weekOf(drift)} and ${weekOf(after)}.`,
+			`On "Schedule me", type >${key.week(after)} (the ISO week) and pick it: the link reads >[[${periodicWeek(after)}]], Periodic Notes' name for that week.`,
+			'Run Sort tasks in the project: the week tasks sort by their real weeks.',
+			'Weekly → Format: type YYYY-[W]WW. It warns that two weeks would get the same file name, and Weekly gets a warning dot. Klaar goes back to ISO names until the format is fixed. Clear the field afterwards.',
+			'Use Periodic Notes settings → Copy again and pick "Like Periodic Notes": the setting turns on.',
+		]),
+		'Projects/Project.md': [
+			'# Project',
+			'',
+			`- [ ] Week of ${weekOf(drift)} >[[${periodicWeek(drift)}]]`,
+			`- [ ] Week of ${weekOf(after)} >[[${periodicWeek(after)}]]`,
+			'- [ ] Schedule me',
+			'',
+		].join('\n'),
+		[`Journal/Daily/${key.day(today)}.md`]: note(key.day(today), 'Written in today’s note'),
+		[`Journal/Weekly/${periodicWeek(drift)}.md`]: note(periodicWeek(drift), `Made by Periodic Notes for the week of ${weekOf(drift)}`),
+		[`Journal/Weekly/${periodicWeek(after)}.md`]: note(periodicWeek(after), `Made by Periodic Notes for the week of ${weekOf(after)}`),
 	},
 });
 
