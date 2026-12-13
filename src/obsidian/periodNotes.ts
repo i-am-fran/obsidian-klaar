@@ -1,6 +1,15 @@
 import { type App, Notice, type TFile, moment, type PaneType } from 'obsidian';
 import { fillTemplate, type DateFormatter } from '../core/noteTemplate';
-import { DEFAULT_NOTE_FORMATS, ISO_NAMES, formatProblem, periodKeyForPath, periodNames, periodNotePath, type NoteSource, type PeriodNames } from '../core/periodPaths';
+import {
+	DEFAULT_NOTE_FORMATS,
+	ISO_NAMES,
+	formatProblem,
+	periodKeyForPath,
+	periodNames,
+	periodNotePath,
+	type NoteSource,
+	type PeriodNames,
+} from '../core/periodPaths';
 import { parsePeriodKey, type Period, type PeriodKind } from '../core/periods';
 import { addTaskLine } from '../core/taskLine';
 import type { KlaarSettings } from '../settings';
@@ -54,7 +63,10 @@ export function findPeriodNote(app: App, settings: KlaarSettings, key: string): 
 }
 
 /** The period a file represents, or null if it is not a period note in the journal folder. */
-export function periodOfFile(file: TFile, settings: Pick<KlaarSettings, 'periodFolder' | 'noteFormats' | 'weekNamesFromFormat'>): Period | null {
+export function periodOfFile(
+	file: TFile,
+	settings: Pick<KlaarSettings, 'periodFolder' | 'noteFormats' | 'weekNamesFromFormat'>,
+): Period | null {
 	const key = periodKeyForPath(file.path, settings.periodFolder, namesOf(settings));
 	return key ? parsePeriodKey(key) : null;
 }

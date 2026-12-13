@@ -225,7 +225,9 @@ export class CalendarView extends ItemView {
 				sendTaskWithNotice(this.app, this.deps.getSettings(), ref, day.date).catch(() => new Notice("Couldn't move the task."));
 				return;
 			}
-			editTask(this.app, ref, (line) => setSchedule(line, day.date, namesOf(this.deps.getSettings()))).catch(() => new Notice("Couldn't update the task."));
+			editTask(this.app, ref, (line) => setSchedule(line, day.date, namesOf(this.deps.getSettings()))).catch(
+				() => new Notice("Couldn't update the task."),
+			);
 		});
 	}
 }

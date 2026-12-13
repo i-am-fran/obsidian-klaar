@@ -9,6 +9,8 @@ import {
 	periodNames,
 	periodNotePath,
 	weekDrift,
+	weekNamesChoice,
+	isWeekName,
 	type NoteFormats,
 } from '../../src/core/periodPaths';
 import { adjacentPeriod, parsePeriodKey } from '../../src/core/periods';
@@ -121,6 +123,28 @@ describe('weekDrift', () => {
 	it('is null for formats that name weeks by ISO', () => {
 		expect(weekDrift('GGGG-[W]WW', format, '2027-W01')).toBeNull();
 		expect(weekDrift('GGGG/MM/GGGG-[W]WW', format, '2026-W01')).toBeNull();
+	});
+});
+
+describe('weekNamesChoice', () => {
+	it('names weeks like Periodic Notes when no task links to a week, so no link can break', () => {
+		expect(weekNamesChoice({ weekLinks: 0, weekNotes: 30 })).toBe('format');
+		expect(weekNamesChoice({ weekLinks: 0, weekNotes: 0 })).toBe('format');
+	});
+	it('keeps ISO weeks when tasks link to weeks but Periodic Notes made no week notes', () => {
+		expect(weekNamesChoice({ weekLinks: 12, weekNotes: 0 })).toBe('iso');
+	});
+	it('asks when there are both', () => {
+		expect(weekNamesChoice({ weekLinks: 12, weekNotes: 30 })).toBe('ask');
+	});
+});
+
+describe('isWeekName', () => {
+	it('tells week-shaped names apart', () => {
+		expect(isWeekName('2027-W02')).toBe(true);
+		expect(isWeekName('2027-W53')).toBe(true);
+		expect(isWeekName('2027-01-04')).toBe(false);
+		expect(isWeekName('Week 2')).toBe(false);
 	});
 });
 

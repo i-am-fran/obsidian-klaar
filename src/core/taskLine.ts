@@ -182,7 +182,11 @@ export function lineSpans(line: string, names: PeriodNames = ISO_NAMES): LineSpa
 	const parts = split(line);
 	if (!parts) return { schedule: [], done: null };
 	const bodyStart = parts.prefix.length + parts.stateChar.length + parts.suffix.length;
-	const schedule = scheduleLinks(parts.body, names).map((l) => ({ from: bodyStart + l.index, to: bodyStart + l.index + l.length, key: l.key }));
+	const schedule = scheduleLinks(parts.body, names).map((l) => ({
+		from: bodyStart + l.index,
+		to: bodyStart + l.index + l.length,
+		key: l.key,
+	}));
 	let done: LineSpans['done'] = null;
 	if (parts.doneDate) {
 		const from = bodyStart + parts.body.length + 1;

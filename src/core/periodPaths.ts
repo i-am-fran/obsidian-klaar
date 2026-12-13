@@ -74,6 +74,22 @@ export const ISO_NAMES: PeriodNames = {
 
 const WEEK_NAME = /^(\d{4})-W(\d{2})$/;
 
+/** Whether a note name looks like a week, `2027-W02`, whichever way its weeks are counted. */
+export function isWeekName(name: string): boolean {
+	return WEEK_NAME.test(name);
+}
+
+/**
+ * How to name week notes after copying a week format that numbers weeks differently from ISO, from what's in the
+ * vault. Klaar's `>[[week]]` links are named the ISO way and Periodic Notes' week notes its own way, and only one can
+ * stay right: with no week links nothing breaks, so match Periodic Notes; with no week notes, keep the links right.
+ */
+export function weekNamesChoice(found: { weekLinks: number; weekNotes: number }): 'format' | 'iso' | 'ask' {
+	if (found.weekLinks === 0) return 'format';
+	if (found.weekNotes === 0) return 'iso';
+	return 'ask';
+}
+
 /** Note names for these formats. Only the week format changes names; the others must name notes by their key. */
 export function periodNames(formats: NoteFormats, format: DateFormatter): PeriodNames {
 	const fmt = formatOf(formats, 'week');
@@ -124,7 +140,13 @@ function weekKeyForName(name: string, year: number, week: number, nameOf: (key: 
  * first day, so a week by its Monday), then the note's name from `names`: the key itself unless week notes are named
  * by their format.
  */
-export function periodNotePath(folder: string, key: string, formats: NoteFormats, format: DateFormatter, names: PeriodNames = ISO_NAMES): string {
+export function periodNotePath(
+	folder: string,
+	key: string,
+	formats: NoteFormats,
+	format: DateFormatter,
+	names: PeriodNames = ISO_NAMES,
+): string {
 	const period = parsePeriodKey(key);
 	const dirs = period ? (formatParts(key, formatOf(formats, period.kind), format)?.dirs ?? []) : [];
 	const name = names.nameOf(key);
