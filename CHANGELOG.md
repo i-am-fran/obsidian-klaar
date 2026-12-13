@@ -3,6 +3,7 @@
 ## 2026.12.4
 
 - New setting: **Name week notes by this format** names week notes like Periodic Notes, for formats like `gggg-[W]ww`.
+- Note formats show where a note at the turn of the year goes, and a week format using `YYYY` offers a fix.
 - Note formats now work in Arabic, Persian, Hindi and other languages with their own digits.
 
 ## 2026.12.3
