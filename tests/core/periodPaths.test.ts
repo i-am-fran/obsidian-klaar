@@ -87,6 +87,7 @@ describe('weekYearToken', () => {
 		expect(weekYearToken('gggg-[W]ww')).toBeNull();
 		// A month folder goes by the Monday's calendar year.
 		expect(weekYearToken('YYYY/MM/GGGG-[W]WW')).toBeNull();
+		expect(weekYearToken('YYYY/[Q]Q/GGGG-[W]WW')).toBeNull();
 		// Text in brackets is not a token.
 		expect(weekYearToken('[Years YYYY]/GGGG-[W]WW')).toBeNull();
 	});
