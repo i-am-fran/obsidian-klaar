@@ -2,7 +2,7 @@
 
 ## 2026.12.4
 
-- Note formats show where a note at the turn of the year goes, and suggest `GGGG` for week formats.
+- Week formats suggest `GGGG` when `YYYY` would put week 1 in the wrong year.
 - Note formats now work in Arabic, Persian, Hindi and other languages with their own digits.
 
 ## 2026.12.3

@@ -7,6 +7,7 @@ import {
 	importNoteSettings,
 	periodKeyForPath,
 	periodNotePath,
+	weekYearToken,
 	type NoteFormats,
 } from '../../src/core/periodPaths';
 
@@ -69,6 +70,25 @@ describe('periodNotePath', () => {
 	});
 	it('drops empty folder parts', () => {
 		expect(periodNotePath('J', '2026-12-11', { ...flat, day: '/YYYY//YYYY-MM-DD' }, format)).toBe('J/2026/2026-12-11.md');
+	});
+});
+
+describe('weekYearToken', () => {
+	it('suggests the week year for a week format that uses the calendar year without months or days', () => {
+		expect(weekYearToken('YYYY-[W]WW')).toBe('GGGG');
+		expect(weekYearToken('YYYY/[Week] WW')).toBe('GGGG');
+		expect(weekYearToken('YYYY/GGGG-[W]WW')).toBe('GGGG');
+	});
+	it('suggests the locale week year with locale weeks', () => {
+		expect(weekYearToken('YYYY-[W]ww')).toBe('gggg');
+	});
+	it('leaves formats that are fine alone', () => {
+		expect(weekYearToken('GGGG-[W]WW')).toBeNull();
+		expect(weekYearToken('gggg-[W]ww')).toBeNull();
+		// A month folder goes by the Monday's calendar year.
+		expect(weekYearToken('YYYY/MM/GGGG-[W]WW')).toBeNull();
+		// Text in brackets is not a token.
+		expect(weekYearToken('[Years YYYY]/GGGG-[W]WW')).toBeNull();
 	});
 });
 

@@ -10,7 +10,7 @@ import {
 	type SettingDefinitionPage,
 } from 'obsidian';
 import { todayIso } from './core/dates';
-import { DEFAULT_NOTE_FORMATS, cleanFolder, formatProblem, importNoteSettings, type NoteFormats } from './core/periodPaths';
+import { DEFAULT_NOTE_FORMATS, cleanFolder, formatProblem, importNoteSettings, weekYearToken, type NoteFormats } from './core/periodPaths';
 import { periodOf, type EnabledPeriods, type PeriodKind } from './core/periods';
 import { formatDate, notePathFor, readNoteSources } from './obsidian/periodNotes';
 import { confirm } from './ui/confirmModal';
@@ -264,16 +264,29 @@ export class KlaarSettingTab extends PluginSettingTab {
 		};
 	}
 
-	/** A format field whose description shows where today's note goes, or what's wrong with the format. */
+	/**
+	 * A format field whose description shows where today's note goes, or what's wrong with the format. A week format
+	 * that uses the calendar year suggests the week's year instead.
+	 */
 	private renderFormatRow(setting: Setting, kind: PeriodKind): void {
 		const settings = this.plugin.settings;
 		const describe = () => {
-			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
+			const fmt = settings.noteFormats[kind];
+			const token = kind === 'week' ? weekYearToken(fmt) : null;
+			// The suggestion already explains a wrong year in the file name, so only other problems are shown.
+			const withToken = token ? fmt.replace(/(\[[^\]]*\])|Y+/g, (m, kept: string | undefined) => kept ?? token) : fmt;
+			const problem = formatProblem(kind, withToken, formatDate);
 			const desc = createFragment((f) => {
 				f.appendText(
 					'Folders for new notes, like YYYY/MM/YYYY-MM-DD. Text in [brackets] is kept as written; the file name is always the date as Klaar writes it.',
 				);
 				f.createEl('br');
+				if (token) {
+					f.createSpan({ text: `We suggest using ${token} for the week.`, cls: 'mod-warning' });
+					f.createEl('br');
+					f.appendText('YYYY is the calendar year: week 1 of 2026 starts on 29 December 2025, so YYYY puts it in 2025.');
+					f.createEl('br');
+				}
 				f.createSpan({
 					text: problem ?? `Today's: ${notePathFor(settings, periodOf(kind, todayIso()).key)}`,
 					cls: problem ? 'mod-warning' : '',

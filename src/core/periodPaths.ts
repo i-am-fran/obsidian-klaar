@@ -82,6 +82,18 @@ export function formatProblem(kind: PeriodKind, fmt: string, format: DateFormatt
 	return null;
 }
 
+/**
+ * The week year to suggest (`GGGG`, or `gggg` with locale weeks) when a week format uses the calendar year (`YYYY`),
+ * which files week 1 of 2026 (from 29 December 2025) under 2025; null when it doesn't. Only for formats without months
+ * or days: `YYYY/MM/GGGG-[W]WW` files a week by its Monday's calendar month, where `YYYY` is right. Text in [brackets]
+ * is left alone.
+ */
+export function weekYearToken(fmt: string): 'GGGG' | 'gggg' | null {
+	const tokens = fmt.replace(/\[[^\]]*\]/g, '');
+	if (!/Y/.test(tokens) || /[MD]/.test(tokens)) return null;
+	return /w/.test(tokens) && !/W/.test(tokens) ? 'gggg' : 'GGGG';
+}
+
 /** One period kind's settings in Daily notes or Periodic Notes. */
 export interface NoteSource {
 	kind: PeriodKind;
