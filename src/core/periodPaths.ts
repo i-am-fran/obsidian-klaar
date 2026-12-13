@@ -31,11 +31,23 @@ function formatOf(formats: NoteFormats, kind: PeriodKind): string {
 	return formats[kind]?.trim() || DEFAULT_NOTE_FORMATS[kind];
 }
 
+/** First digits (zeros) of the scripts moment writes dates in for some languages: Arabic, Persian, Devanagari... */
+const LOCAL_ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xbe6, 0xce6, 0xf20, 0x1040, 0x17e0];
+
+/** `text` with digits of other scripts (`٢٠٢٦`) written as 0-9 (`2026`), so paths match Klaar's keys. */
+function asciiDigits(text: string): string {
+	return text.replace(/\p{Nd}/gu, (ch) => {
+		const code = ch.codePointAt(0) ?? 0;
+		const zero = LOCAL_ZEROS.find((z) => code >= z && code <= z + 9);
+		return zero === undefined ? ch : String(code - zero);
+	});
+}
+
 /** A format applied to a period's first day, split into its folder parts and its file name. */
 function formatParts(key: string, fmt: string, format: DateFormatter): { dirs: string[]; name: string } | null {
 	const period = parsePeriodKey(key);
 	if (!period) return null;
-	const parts = format(period.start, fmt)
+	const parts = asciiDigits(format(period.start, fmt))
 		.split('/')
 		.filter((p) => p.trim() !== '');
 	return { dirs: parts.slice(0, -1), name: parts[parts.length - 1] ?? '' };
@@ -68,6 +80,18 @@ export function formatProblem(kind: PeriodKind, fmt: string, format: DateFormatt
 		if (name !== key) return `The file name must look like ${key}, not ${name || 'nothing'}.`;
 	}
 	return null;
+}
+
+/**
+ * The week year to suggest (`GGGG`, or `gggg` with locale weeks) when a week format uses the calendar year (`YYYY`),
+ * which files week 1 of 2026 (from 29 December 2025) under 2025; null when it doesn't. Only for formats without quarters, months
+ * or days: `YYYY/MM/GGGG-[W]WW` files a week by its Monday's calendar month, where `YYYY` is right. Text in [brackets]
+ * is left alone.
+ */
+export function weekYearToken(fmt: string): 'GGGG' | 'gggg' | null {
+	const tokens = fmt.replace(/\[[^\]]*\]/g, '');
+	if (!/Y/.test(tokens) || /[QMD]/.test(tokens)) return null;
+	return /w/.test(tokens) && !/W/.test(tokens) ? 'gggg' : 'GGGG';
 }
 
 /** One period kind's settings in Daily notes or Periodic Notes. */

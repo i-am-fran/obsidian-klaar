@@ -7,6 +7,7 @@ import {
 	importNoteSettings,
 	periodKeyForPath,
 	periodNotePath,
+	weekYearToken,
 	type NoteFormats,
 } from '../../src/core/periodPaths';
 
@@ -15,6 +16,13 @@ vi.mock('obsidian', async () => ({ moment: (await import('moment')).default }));
 
 /** The same moment Obsidian bundles, in its default `en` locale. */
 const format = (date: string | Date, fmt: string) => moment(date).format(fmt);
+/** First digits (zeros) of the scripts moment writes in some languages: Arabic, Persian, Devanagari, Bengali, Burmese... */
+const LOCAL_ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xbe6, 0xce6, 0xf20, 0x1040, 0x17e0];
+/** Moment as it formats in a language that writes digits from `zero`, like Arabic (`٢٠٢٦`). */
+const localDigits =
+	(zero: number) =>
+	(date: string | Date, fmt: string): string =>
+		format(date, fmt).replace(/[0-9]/g, (d) => String.fromCodePoint(zero + Number(d)));
 const flat: NoteFormats = { ...DEFAULT_NOTE_FORMATS };
 const nested: NoteFormats = { ...DEFAULT_NOTE_FORMATS, day: 'YYYY/MM/YYYY-MM-DD', week: 'GGGG/MM/GGGG-[W]WW', year: '[Years]/YYYY' };
 
@@ -30,6 +38,11 @@ describe('cleanFolder', () => {
 });
 
 describe('periodNotePath', () => {
+	it('writes folders with 0-9 in languages with their own digits', () => {
+		for (const zero of LOCAL_ZEROS) {
+			expect(periodNotePath('', '2026-12-11', nested, localDigits(zero))).toBe('2026/12/2026-12-11.md');
+		}
+	});
 	it('joins folder and key with the default formats', () => {
 		expect(periodNotePath('Periodic', '2026-W43', flat, format)).toBe('Periodic/2026-W43.md');
 		expect(periodNotePath('Periodic', '2026-Q4', flat, format)).toBe('Periodic/2026-Q4.md');
@@ -60,6 +73,26 @@ describe('periodNotePath', () => {
 	});
 });
 
+describe('weekYearToken', () => {
+	it('suggests the week year for a week format that uses the calendar year without months or days', () => {
+		expect(weekYearToken('YYYY-[W]WW')).toBe('GGGG');
+		expect(weekYearToken('YYYY/[Week] WW')).toBe('GGGG');
+		expect(weekYearToken('YYYY/GGGG-[W]WW')).toBe('GGGG');
+	});
+	it('suggests the locale week year with locale weeks', () => {
+		expect(weekYearToken('YYYY-[W]ww')).toBe('gggg');
+	});
+	it('leaves formats that are fine alone', () => {
+		expect(weekYearToken('GGGG-[W]WW')).toBeNull();
+		expect(weekYearToken('gggg-[W]ww')).toBeNull();
+		// A month folder goes by the Monday's calendar year.
+		expect(weekYearToken('YYYY/MM/GGGG-[W]WW')).toBeNull();
+		expect(weekYearToken('YYYY/[Q]Q/GGGG-[W]WW')).toBeNull();
+		// Text in brackets is not a token.
+		expect(weekYearToken('[Years YYYY]/GGGG-[W]WW')).toBeNull();
+	});
+});
+
 describe('periodKeyForPath', () => {
 	it('returns the key for a note directly in the folder', () => {
 		expect(periodKeyForPath('Periodic/2026-10-19.md', 'Periodic')).toBe('2026-10-19');
@@ -87,6 +120,13 @@ describe('formatProblem', () => {
 		for (const kind of ['day', 'week', 'month', 'quarter', 'year'] as const) {
 			expect(formatProblem(kind, DEFAULT_NOTE_FORMATS[kind], format)).toBeNull();
 			expect(formatProblem(kind, nested[kind], format)).toBeNull();
+		}
+	});
+	it('accepts the defaults in languages with their own digits', () => {
+		for (const zero of LOCAL_ZEROS) {
+			for (const kind of ['day', 'week', 'month', 'quarter', 'year'] as const) {
+				expect(formatProblem(kind, nested[kind], localDigits(zero))).toBeNull();
+			}
 		}
 	});
 	it('accepts a blank format (the default)', () => {
