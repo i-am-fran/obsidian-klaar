@@ -3,6 +3,7 @@
 ## 2026.12.4
 
 - **Week formats like `YYYY-[W]WW` no longer show a warning.** Klaar names week notes `2026-W01` itself, so a format whose year or week number differs at the turn of the year is fine.
+- **Note formats work in Arabic, Persian, Hindi and other languages with their own digits.** Folders are named with 0–9, like the notes, and the default formats no longer show a warning.
 
 ## 2026.12.3
 

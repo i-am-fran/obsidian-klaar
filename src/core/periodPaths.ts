@@ -31,11 +31,23 @@ function formatOf(formats: NoteFormats, kind: PeriodKind): string {
 	return formats[kind]?.trim() || DEFAULT_NOTE_FORMATS[kind];
 }
 
+/** First digits (zeros) of the scripts moment writes dates in for some languages: Arabic, Persian, Devanagari... */
+const LOCAL_ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xbe6, 0xce6, 0xf20, 0x1040, 0x17e0];
+
+/** `text` with digits of other scripts (`٢٠٢٦`) written as 0-9 (`2026`), so paths match Klaar's keys. */
+function asciiDigits(text: string): string {
+	return text.replace(/\p{Nd}/gu, (ch) => {
+		const code = ch.codePointAt(0) ?? 0;
+		const zero = LOCAL_ZEROS.find((z) => code >= z && code <= z + 9);
+		return zero === undefined ? ch : String(code - zero);
+	});
+}
+
 /** A format applied to a period's first day, split into its folder parts and its file name. */
 function formatParts(key: string, fmt: string, format: DateFormatter): { dirs: string[]; name: string } | null {
 	const period = parsePeriodKey(key);
 	if (!period) return null;
-	const parts = format(period.start, fmt)
+	const parts = asciiDigits(format(period.start, fmt))
 		.split('/')
 		.filter((p) => p.trim() !== '');
 	return { dirs: parts.slice(0, -1), name: parts[parts.length - 1] ?? '' };
