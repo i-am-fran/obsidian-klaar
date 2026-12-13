@@ -148,7 +148,7 @@ class BoardView extends TaskBasesView {
 				editTask(this.app, ref, (line) => rewriteForColumn(line, by, column.id, ctx)).catch(failed);
 				return;
 			}
-			openScheduleModal(this.app, settings.periods, (key) => {
+			openScheduleModal(this.app, settings, (key) => {
 				editTask(this.app, ref, (line) => setSchedule(line, key, namesOf(settings))).catch(failed);
 			});
 		});

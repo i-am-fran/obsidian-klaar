@@ -16,7 +16,7 @@ function format(d: IsoDate, opts: Intl.DateTimeFormatOptions, locale?: string): 
  */
 export function scheduleLabel(key: string, today: IsoDate, style: DateLabelStyle, locale?: string, names: PeriodNames = ISO_NAMES): string {
 	const period = style === 'friendly' ? parsePeriodKey(key) : null;
-	if (!period) return key;
+	if (!period) return names.nameOf(key);
 	const thisYear = today.slice(0, 4);
 	switch (period.kind) {
 		case 'day': {

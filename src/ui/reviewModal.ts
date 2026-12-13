@@ -165,7 +165,7 @@ class ReviewModal extends Modal {
 		if (!task || this.busy) return;
 		const result = action.run(task);
 		if (result === 'pick') {
-			openScheduleModal(this.app, this.settings.periods, (key) => {
+			openScheduleModal(this.app, this.settings, (key) => {
 				void this.record(sendTask(this.app, this.settings, task, key));
 			});
 			return;

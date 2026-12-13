@@ -7,6 +7,7 @@ import {
 	periodKeyForPath,
 	periodNames,
 	periodNotePath,
+	type NoteFormats,
 	type NoteSource,
 	type PeriodNames,
 } from '../core/periodPaths';
@@ -40,6 +41,16 @@ export function namesOf(settings: Pick<KlaarSettings, 'noteFormats' | 'weekNames
 		cachedNames = { week, names: usable ? periodNames(settings.noteFormats, formatDate) : ISO_NAMES };
 	}
 	return cachedNames.names;
+}
+
+/** Which names `namesOf` gives, as text: the week format when week notes are named by it, '' for keys. */
+export function namesId(settings: Pick<KlaarSettings, 'noteFormats' | 'weekNamesFromFormat'>): string {
+	return namesOf(settings) === ISO_NAMES ? '' : settings.noteFormats.week;
+}
+
+/** The names a `namesId` stands for. */
+export function namesForId(id: string, formats: NoteFormats): PeriodNames {
+	return id === '' ? ISO_NAMES : namesOf({ noteFormats: { ...formats, week: id }, weekNamesFromFormat: true });
 }
 
 /** Where the note for `key` goes: the journal folder, then its kind's note format. */

@@ -35,6 +35,13 @@ vi.mock('obsidian', async () => ({ moment: (await import('moment')).default }));
 /** Week notes named like Periodic Notes' default, `gggg-[W]ww`: ISO 2027-W01 is `2027-W02` in moment's `en` locale. */
 const localeWeeks = periodNames({ ...DEFAULT_NOTE_FORMATS, week: 'gggg-[W]ww' }, (d, f) => moment(d).format(f));
 
+describe('addTag with a week name that is not an ISO week', () => {
+	test('puts the tag before the link', () => {
+		// In US English, ISO 2028-W52 is named 2028-W53, which isn't an ISO week.
+		expect(addTag('- [ ] x >[[2028-W53]]', 'high')).toBe('- [ ] x #high >[[2028-W53]]');
+	});
+});
+
 describe('renameScheduleLinks', () => {
 	const iso = periodNames(DEFAULT_NOTE_FORMATS, (d, f) => moment(d).format(f));
 	test('rewrites week links in tasks so they keep their week when week names change', () => {
@@ -53,6 +60,11 @@ describe('renameScheduleLinks', () => {
 	test('leaves lines that are not tasks, and links it cannot read, alone', () => {
 		const text = 'Notes >[[2027-W01]]\n- [ ] Plan >[[Meeting]]\n- [ ] Plan [[2027-W01]]';
 		expect(renameScheduleLinks(text, iso, localeWeeks)).toEqual({ text, count: 0 });
+	});
+	test('leaves code blocks and tasks with a marker that is off alone', () => {
+		const text = ['```', '- [ ] demo >[[2027-W01]]', '```', '- [?] Ask >[[2027-W01]]'].join('\n');
+		expect(renameScheduleLinks(text, iso, localeWeeks, { ...ALL_MARKERS, question: false })).toEqual({ text, count: 0 });
+		expect(renameScheduleLinks(text, iso, localeWeeks).count).toBe(1);
 	});
 	test('keeps Windows line endings', () => {
 		expect(renameScheduleLinks('- [ ] A >[[2027-W01]]\r\n- [ ] B', iso, localeWeeks).text).toBe('- [ ] A >[[2027-W02]]\r\n- [ ] B');

@@ -5,8 +5,8 @@ import { todayIso } from './core/dates';
 import { PERIOD_ORDER, adjacentPeriod, periodOf, type Period, type PeriodKind } from './core/periods';
 import { DEFAULT_SETTINGS, type KlaarSettings, KlaarSettingTab } from './settings';
 import { TaskIndex } from './obsidian/taskIndex';
-import { namesOf, openPeriodNote, periodOfFile } from './obsidian/periodNotes';
-import { ISO_NAMES, type PeriodNames } from './core/periodPaths';
+import { namesForId, namesId, namesOf, openPeriodNote, periodOfFile } from './obsidian/periodNotes';
+import type { PeriodNames } from './core/periodPaths';
 import { movesPhysically, placeInPeriodNote } from './obsidian/moveTask';
 import { blockForPeriodNote, blocksForLines, openTopLevelBlocks, type TaskBlock } from './core/taskMove';
 import { DEFAULT_TAG_RULES, canMarkInProgress, cyclePriorityTag, normaliseTagRules, toggleInProgress } from './core/tagRules';
@@ -56,8 +56,6 @@ export default class KlaarPlugin extends Plugin {
 	private scheduled!: ScheduledSection;
 	/** Re-reads the vault after the folder setting changes, so implicit periods are recomputed; views refresh on 'updated'. */
 	readonly rebuildIndex = debounce(() => void this.index.build(), 500, true);
-	/** How task links name weeks in the vault: the names in use when links were last made to match the settings. */
-	private linkNames: PeriodNames = ISO_NAMES;
 	/** Registered once; its contents are swapped when display settings change (new plugin instances, so editors redraw). */
 	private readonly editorExtensions: Extension[] = [];
 	private readonly refreshEditors = debounce(
@@ -71,7 +69,8 @@ export default class KlaarPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
-		this.linkNames = namesOf(this.settings);
+		// Settings from before links were tracked: the links follow the names in use.
+		this.settings.weekLinkNames ??= namesId(this.settings);
 		this.applyCheckboxIcons();
 		this.addSettingTab(new KlaarSettingTab(this.app, this));
 
@@ -477,7 +476,7 @@ export default class KlaarPlugin extends Plugin {
 
 	private pickAndSend(editor: Editor, file: TFile, blocks: TaskBlock[]): void {
 		if (blocks.length === 0) return;
-		openScheduleModal(this.app, this.settings.periods, (key) => {
+		openScheduleModal(this.app, this.settings, (key) => {
 			this.sendBlocks(editor, file, blocks, key).catch(() => new Notice("Couldn't move the tasks."));
 		});
 	}
@@ -527,7 +526,7 @@ export default class KlaarPlugin extends Plugin {
 	/** Reschedules the task on the cursor line, through the user's own editor buffer. */
 	private scheduleTaskUnderCursor(editor: Editor): void {
 		const lineNumber = editor.getCursor().line;
-		openScheduleModal(this.app, this.settings.periods, (key) => {
+		openScheduleModal(this.app, this.settings, (key) => {
 			const line = editor.getLine(lineNumber);
 			if (parseTaskLine(line, markersOf(this.settings))) editor.setLine(lineNumber, setSchedule(line, key, namesOf(this.settings)));
 		});
@@ -596,14 +595,19 @@ export default class KlaarPlugin extends Plugin {
 		this.refreshEditors();
 	}
 
+	/** How the week links in tasks are named now. */
+	private linkNamesNow(): PeriodNames {
+		return namesForId(this.settings.weekLinkNames ?? namesId(this.settings), this.settings.noteFormats);
+	}
+
 	/** How many week links in tasks would change if weeks were named by `to` instead of the names links use now. */
 	async weekLinkChanges(to: PeriodNames): Promise<number> {
-		const from = this.linkNames;
+		const from = this.linkNamesNow();
 		if (from === to) return 0;
 		let count = 0;
 		for (const file of this.app.vault.getMarkdownFiles()) {
 			const text = await this.app.vault.cachedRead(file);
-			if (text.includes('>[[')) count += renameScheduleLinks(text, from, to).count;
+			if (text.includes('>[[')) count += renameScheduleLinks(text, from, to, markersOf(this.settings)).count;
 		}
 		return count;
 	}
@@ -614,24 +618,27 @@ export default class KlaarPlugin extends Plugin {
 	 * changed. With `rewrite` false the links stay as written, as they already use the new names.
 	 */
 	async syncWeekLinks(rewrite = true): Promise<number> {
-		const from = this.linkNames;
+		const toId = namesId(this.settings);
+		if (this.settings.weekLinkNames === toId) return 0;
+		const from = this.linkNamesNow();
 		const to = namesOf(this.settings);
-		if (from === to) return 0;
 		if (!rewrite) {
-			this.linkNames = to;
+			this.settings.weekLinkNames = toId;
+			await this.saveSettings();
 			return 0;
 		}
 		let count = 0;
 		for (const file of this.app.vault.getMarkdownFiles()) {
 			const text = await this.app.vault.cachedRead(file);
-			if (!text.includes('>[[') || renameScheduleLinks(text, from, to).count === 0) continue;
+			if (!text.includes('>[[') || renameScheduleLinks(text, from, to, markersOf(this.settings)).count === 0) continue;
 			await this.app.vault.process(file, (current) => {
-				const renamed = renameScheduleLinks(current, from, to);
+				const renamed = renameScheduleLinks(current, from, to, markersOf(this.settings));
 				count += renamed.count;
 				return renamed.text;
 			});
 		}
-		this.linkNames = to;
+		this.settings.weekLinkNames = toId;
+		await this.saveSettings();
 		if (count > 0) {
 			this.rebuildIndex();
 			new Notice(`Klaar updated ${count === 1 ? '1 week link' : `${count} week links`} in tasks, so each keeps its week.`);

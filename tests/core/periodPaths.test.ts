@@ -121,6 +121,10 @@ describe('periodNames', () => {
 		// Named by ISO week (the setting off), the week is still filed by its Monday.
 		expect(periodNotePath('J', '2027-W09', byMonth, format)).toBe('J/2027/03/2027-W09.md');
 	});
+	it('files a week by its Monday when the format counts weeks the ISO way', () => {
+		const iso = { ...flat, week: 'GGGG/GGGG-[W]WW' };
+		expect(periodNotePath('J', '2026-W01', iso, format, periodNames(iso, format))).toBe('J/2026/2026-W01.md');
+	});
 	it('finds a note named by its format', () => {
 		expect(periodKeyForPath('J/2027-W02.md', 'J', locale)).toBe('2027-W01');
 	});

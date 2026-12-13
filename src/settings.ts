@@ -68,6 +68,11 @@ export interface KlaarSettings {
 	noteFormats: NoteFormats;
 	/** Week notes and links to them are named by the week format, like Periodic Notes, instead of by the ISO week. */
 	weekNamesFromFormat: boolean;
+	/**
+	 * How the week links in tasks are named: the week format they follow, or '' for ISO weeks. Kept apart from the
+	 * settings above, so links are changed to match only when you're done with them. Unset in older settings.
+	 */
+	weekLinkNames?: string;
 }
 
 export type DoneStampStyle = 'muted' | 'hidden' | 'chip';
@@ -167,6 +172,11 @@ function weekDriftNote(fmt: string): WeekDriftNote | null {
 }
 
 export class KlaarSettingTab extends PluginSettingTab {
+	/** The week format changed since the settings opened: week links may need to follow it when they close. */
+	private weekFormatEdited = false;
+	/** A question about week links is open, or about to be: closing the settings leaves the links to it. */
+	private deciding = false;
+
 	constructor(
 		app: App,
 		private plugin: KlaarPlugin,
@@ -394,6 +404,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 				.setValue(settings.noteFormats[kind] === DEFAULT_NOTE_FORMATS[kind] ? '' : settings.noteFormats[kind])
 				.onChange(async (value) => {
 					settings.noteFormats[kind] = value.trim() || DEFAULT_NOTE_FORMATS[kind];
+					if (kind === 'week') this.weekFormatEdited = true;
 					describe();
 					await this.plugin.saveNameSettings();
 				});
@@ -405,6 +416,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 					const fixed = weekYearFix(settings.noteFormats.week);
 					if (!fixed) return;
 					settings.noteFormats.week = fixed;
+					this.weekFormatEdited = true;
 					field?.setValue(fixed === DEFAULT_NOTE_FORMATS.week ? '' : fixed);
 					describe();
 					await this.plugin.saveNameSettings();
@@ -453,8 +465,14 @@ export class KlaarSettingTab extends PluginSettingTab {
 				: '\nWeek notes keep ISO names, so task links stay right.';
 		}
 		await this.plugin.saveNameSettings();
-		const changes = await this.plugin.weekLinkChanges(namesOf(settings));
-		await this.plugin.syncWeekLinks(changes > 0 && (await this.askWeekLinks(changes, false)) === 'change');
+		this.deciding = true;
+		try {
+			const changes = await this.plugin.weekLinkChanges(namesOf(settings));
+			await this.plugin.syncWeekLinks(changes === 0 || (await this.askWeekLinks(changes, false)) === 'change');
+		} finally {
+			this.deciding = false;
+		}
+		this.weekFormatEdited = false;
 		this.update();
 
 		const problems = kinds.flatMap((kind) => {
@@ -496,7 +514,8 @@ export class KlaarSettingTab extends PluginSettingTab {
 	/**
 	 * Week notes are named a new way, and `changes` week links in tasks would read as other weeks. Klaar can't tell how
 	 * they were written: its own suggestions name weeks the old way (change them, so each task keeps its week), but a
-	 * link typed to match a week note's name already uses the new one (keep it). Null when cancelled, if `cancellable`.
+	 * link typed to match a week note's name already uses the new one (keep it). Closing the dialog cancels when
+	 * `cancellable`, and otherwise changes the links, which is right for Klaar's own.
 	 */
 	private askWeekLinks(changes: number, cancellable: boolean): Promise<'change' | 'keep' | null> {
 		return choose<'change' | 'keep' | null>(this.app, {
@@ -509,13 +528,23 @@ export class KlaarSettingTab extends PluginSettingTab {
 				{ text: 'Keep links', value: 'keep' },
 				{ text: 'Change links', value: 'change' },
 			],
-		}).then((answer) => answer ?? (cancellable ? null : 'keep'));
+		}).then((answer) => answer ?? (cancellable ? null : 'change'));
 	}
 
-	/** Leaving the settings: week links follow a week format edited while week names come from it. */
+	/**
+	 * Leaving the settings after editing the week format while week names come from it: asks whether the week links
+	 * in tasks follow the new names. A format with a problem leaves them as they are until it's fixed.
+	 */
 	hide(): void {
 		super.hide();
-		void this.plugin.syncWeekLinks();
+		if (this.deciding || !this.weekFormatEdited) return;
+		this.weekFormatEdited = false;
+		const settings = this.plugin.settings;
+		if (formatProblem('week', settings.noteFormats.week, formatDate) !== null) return;
+		void (async () => {
+			const changes = await this.plugin.weekLinkChanges(namesOf(settings));
+			await this.plugin.syncWeekLinks(changes === 0 || (await this.askWeekLinks(changes, false)) === 'change');
+		})();
 	}
 
 	/**
@@ -601,15 +630,20 @@ export class KlaarSettingTab extends PluginSettingTab {
 
 		if (key === 'weekNamesFromFormat') {
 			// Task links name weeks the old way; changing the names moves them to the same weeks under the new ones.
-			const changes = await this.plugin.weekLinkChanges(namesOf(settings));
-			const links = changes > 0 ? await this.askWeekLinks(changes, true) : 'change';
-			if (links === null) {
-				settings.weekNamesFromFormat = !(value as boolean);
-				this.update();
-				return;
+			this.deciding = true;
+			try {
+				const changes = await this.plugin.weekLinkChanges(namesOf(settings));
+				const links = changes > 0 ? await this.askWeekLinks(changes, true) : 'change';
+				if (links === null) {
+					settings.weekNamesFromFormat = !(value as boolean);
+					this.update();
+					return;
+				}
+				await this.plugin.saveNameSettings();
+				await this.plugin.syncWeekLinks(links === 'change');
+			} finally {
+				this.deciding = false;
 			}
-			await this.plugin.saveNameSettings();
-			await this.plugin.syncWeekLinks(links === 'change');
 			this.update();
 		} else if (TAG_KEYS.has(key)) {
 			await this.plugin.saveTagSettings();

@@ -152,7 +152,9 @@ export function periodNotePath(
 	// Week notes named by their format are filed like Periodic Notes files them: by the day the week starts in the
 	// language (Sunday in US English), which can be in the month before the Monday.
 	const localStart =
-		period?.kind === 'week' && names !== ISO_NAMES ? addDays(period.start, -Number(asciiDigits(format(period.start, 'e')))) : undefined;
+		period?.kind === 'week' && names !== ISO_NAMES && countsLocaleWeeks(formatOf(formats, 'week'))
+			? addDays(period.start, -Number(asciiDigits(format(period.start, 'e'))))
+			: undefined;
 	const dirs = period ? (formatParts(key, formatOf(formats, period.kind), format, localStart)?.dirs ?? []) : [];
 	const name = names.nameOf(key);
 	return [cleanFolder(folder), ...dirs, `${name}.md`].filter((p) => p !== '').join('/');
@@ -325,4 +327,10 @@ export function importNoteSettings(sources: NoteSource[]): ImportedNoteSettings 
 		if (template !== '') imported.templates[source.kind] = /\.md$/i.test(template) ? template : `${template}.md`;
 	});
 	return imported;
+}
+
+/** Whether a week format counts weeks the way the language does (`gggg`, `ww`) rather than the ISO way (`GGGG`, `WW`). */
+function countsLocaleWeeks(fmt: string): boolean {
+	const tokens = fmt.replace(/\[[^\]]*\]/g, '');
+	return /[gw]/.test(tokens) && !/[GW]/.test(tokens);
 }

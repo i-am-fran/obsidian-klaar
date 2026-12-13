@@ -7,6 +7,9 @@ vi.mock('obsidian', async () => ({ moment: (await import('moment')).default }));
 
 describe('scheduleLabel with week names from the format', () => {
 	const localeWeeks = periodNames({ ...DEFAULT_NOTE_FORMATS, week: 'gggg-[W]ww' }, (d, f) => moment(d).format(f));
+	test('shows the note name when labels are keys', () => {
+		expect(scheduleLabel('2027-W01', '2026-10-20', 'key', 'en-GB', localeWeeks)).toBe('2027-W02');
+	});
 	test('numbers a week like its note name', () => {
 		// ISO 2027-W01 is the note 2027-W02.
 		expect(scheduleLabel('2027-W01', '2026-10-20', 'friendly', 'en-GB', localeWeeks)).toBe('Week 2, 2027');
