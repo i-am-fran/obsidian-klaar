@@ -1,5 +1,5 @@
 import type { DateFormatter } from './noteTemplate';
-import { addDays } from './dates';
+import { addDays, type IsoDate } from './dates';
 import { adjacentPeriod, parsePeriodKey, periodOf, type PeriodKind } from './periods';
 
 /** A moment format per period kind, like Daily notes and Periodic Notes use: `YYYY/MM/YYYY-MM-DD`. */
@@ -205,6 +205,46 @@ function weekFormatProblem(fmt: string, format: DateFormatter): string | null {
 		week = adjacentPeriod('week', week, 1);
 	}
 	return null;
+}
+
+/**
+ * The period to show next to today's under a format field, where formats tend to go wrong: the first of next year,
+ * or for weeks the nearest week 1 that starts in December (week 1 of 2026 starts on 29 December 2025), where the
+ * calendar year (YYYY) and the week's year (GGGG) disagree.
+ */
+export function yearTurnKey(kind: PeriodKind, today: IsoDate): string {
+	const year = Number(today.slice(0, 4));
+	switch (kind) {
+		case 'day':
+			return `${year + 1}-01-01`;
+		case 'month':
+			return `${year + 1}-01`;
+		case 'quarter':
+			return `${year + 1}-Q1`;
+		case 'year':
+			return `${year + 1}`;
+		case 'week': {
+			const startsInDecember = (y: number) => (parsePeriodKey(`${y}-W01`)?.start ?? '') < `${y}-01-01`;
+			for (let distance = 0; distance < 8; distance++) {
+				if (startsInDecember(year - distance)) return `${year - distance}-W01`;
+				if (startsInDecember(year + distance)) return `${year + distance}-W01`;
+			}
+			return `${year}-W01`;
+		}
+	}
+}
+
+/**
+ * A week format with its calendar year (`YYYY`) swapped for the week's year (`GGGG`, or `gggg` with locale weeks), or
+ * null when it doesn't need it. Only for formats without months or days: `YYYY/MM/GGGG-[W]WW` files a week by its
+ * Monday's calendar month, where `YYYY` is right. Text in [brackets] is left alone.
+ */
+export function weekYearFix(fmt: string): string | null {
+	const parts = fmt.split(/(\[[^\]]*\])/);
+	const tokens = parts.filter((p) => !p.startsWith('[')).join('');
+	if (!/Y/.test(tokens) || /[MD]/.test(tokens)) return null;
+	const weekYear = /w/.test(tokens) && !/W/.test(tokens) ? 'g' : 'G';
+	return parts.map((p) => (p.startsWith('[') ? p : p.replace(/Y/g, weekYear))).join('');
 }
 
 /** One period kind's settings in Daily notes or Periodic Notes. */

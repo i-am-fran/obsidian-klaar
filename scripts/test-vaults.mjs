@@ -123,7 +123,10 @@ vault('2 Daily notes in year and month folders', {
 			'Settings → Klaar → Journal notes shows "Use Daily notes settings". Copy, then Cancel: nothing changes.',
 			'Copy again and confirm: Folder becomes _Today, Daily → Format YYYY/MM/YYYY-MM-DD, Daily → Template Templates/Daily.md.',
 			"Daily → Format reads Today's: " + nested(today, key.day(today)),
-			'Weekly → Format: type GGGG/MM/GGGG-[W]WW. It shows ' + nested(monday(today), key.week(today)),
+			'Weekly → Format: type YYYY/MM/GGGG-[W]WW. It shows ' +
+				nested(monday(today), key.week(today)) +
+				', and under it where week 1 of a year that starts in December goes (in the December folder of the year before).',
+			'Weekly → Format: type YYYY/GGGG-[W]WW. A line says to use GGGG for the week’s year (YYYY puts week 1 in the year before), and a Fix button appears. Fix changes the field to GGGG/GGGG-[W]WW, and the line and button go away.',
 			'Weekly → Format: type gggg-[W]ww. With US English the line under it explains, with an example week, that this format numbers some weeks differently from ISO weeks; there is no warning dot.',
 			'Today’s note now shows its sections, and the calendar has dots on the days with notes.',
 			'Click a day next month in the calendar: Klaar creates it in its own year and month folders, from the template.',
@@ -243,7 +246,7 @@ vault('6 Periodic Notes week names', {
 			`In the project, the chips for both week tasks read the weeks of ${weekOf(drift)} and ${weekOf(after)}.`,
 			`On "Schedule me", type >${key.week(after)} (the ISO week) and pick it: the link reads >[[${periodicWeek(after)}]], Periodic Notes' name for that week.`,
 			'Run Sort tasks in the project: the week tasks sort by their real weeks.',
-			'Weekly → Format: type YYYY-[W]WW. It warns that two weeks would get the same file name, and Weekly gets a warning dot. Klaar goes back to ISO names until the format is fixed. Clear the field afterwards.',
+			'Weekly → Format: type YYYY-[W]WW. It warns that two weeks would get the same file name and says to use GGGG, with a Fix button; Weekly gets a warning dot. Klaar goes back to ISO names until the format is fixed. Click Fix, then clear the field.',
 			'Use Periodic Notes settings → Copy again and pick "Like Periodic Notes": the setting turns on, and the notice says so.',
 			'Turn the setting off, delete both week tasks from Projects/Project.md, then Copy again: no question this time (no task links to a week), and the notice says week notes are named like Periodic Notes.',
 		]),

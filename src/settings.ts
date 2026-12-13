@@ -1,5 +1,6 @@
 import {
 	type App,
+	type ButtonComponent,
 	Notice,
 	PluginSettingTab,
 	type Setting,
@@ -8,6 +9,7 @@ import {
 	type SettingDefinitionItem,
 	type SettingDefinitionList,
 	type SettingDefinitionPage,
+	type TextComponent,
 } from 'obsidian';
 import { todayIso } from './core/dates';
 import {
@@ -18,6 +20,8 @@ import {
 	isWeekName,
 	weekDrift,
 	weekNamesChoice,
+	weekYearFix,
+	yearTurnKey,
 	type NoteFormats,
 } from './core/periodPaths';
 import { parsePeriodKey, periodOf, type EnabledPeriods, type PeriodKind } from './core/periods';
@@ -112,6 +116,33 @@ const MARKER_ALIASES = ['status', 'checkbox', 'task marker'];
 
 const FEEDBACK_URL = `mailto:iamfranrealm@icloud.com?subject=${encodeURIComponent('Klaar feedback')}`;
 const COFFEE_URL = 'https://www.buymeacoffee.com/iamfran';
+
+/** What a period is called next to its path under a format field: `Week 1 of 2026, from 29 December 2025`, `January 2027`. */
+function periodLabel(key: string): string {
+	const period = parsePeriodKey(key);
+	if (!period) return key;
+	const date = (fmt: string) => formatDate(period.start, fmt);
+	switch (period.kind) {
+		case 'day':
+			return date('D MMMM YYYY');
+		case 'week':
+			return `Week ${Number(key.slice(6))} of ${key.slice(0, 4)}, from ${date('D MMMM YYYY')}`;
+		case 'month':
+			return date('MMMM YYYY');
+		case 'quarter':
+			return `${key.slice(5)} ${key.slice(0, 4)}`;
+		case 'year':
+			return key;
+	}
+}
+
+/** Why a week format should use the week's year, from the week where it shows: YYYY puts week 1 of 2026 in 2025. */
+function weekYearHint(fix: string): string {
+	const key = yearTurnKey('week', todayIso());
+	const monday = parsePeriodKey(key)?.start ?? key;
+	const token = fix.includes('g') ? 'gggg' : 'GGGG';
+	return `Use ${token} for the week's year: YYYY puts week 1 of ${key.slice(0, 4)} in ${monday.slice(0, 4)}.`;
+}
 
 /** `1 task`, `12 tasks`. */
 function plural(count: number, noun: string): string {
@@ -306,11 +337,20 @@ export class KlaarSettingTab extends PluginSettingTab {
 	}
 
 	/** A format field whose description shows where today's note goes, or what's wrong with the format. */
+	/**
+	 * A format field whose description shows where today's note and one at the turn of the year go, or what's wrong
+	 * with the format. A week format that uses the calendar year gets a Fix button that swaps in the week's year.
+	 */
 	private renderFormatRow(setting: Setting, kind: PeriodKind): void {
 		const settings = this.plugin.settings;
+		let field: TextComponent | null = null;
+		let fixButton: ButtonComponent | null = null;
 		const describe = () => {
-			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
-			const drift = kind === 'week' && !problem ? weekDriftNote(settings.noteFormats.week) : null;
+			const fmt = settings.noteFormats[kind];
+			const problem = formatProblem(kind, fmt, formatDate);
+			const drift = kind === 'week' && !problem ? weekDriftNote(fmt) : null;
+			const fix = kind === 'week' ? weekYearFix(fmt) : null;
+			fixButton?.buttonEl.toggle(fix !== null);
 			const desc = createFragment((f) => {
 				f.appendText(
 					kind === 'week'
@@ -326,14 +366,23 @@ export class KlaarSettingTab extends PluginSettingTab {
 					);
 					f.createEl('br');
 				}
-				f.createSpan({
-					text: problem ?? `Today's: ${notePathFor(settings, periodOf(kind, todayIso()).key)}`,
-					cls: problem ? 'mod-warning' : '',
-				});
+				if (fix) {
+					f.createSpan({ text: weekYearHint(fix), cls: 'mod-warning' });
+					f.createEl('br');
+				}
+				if (problem) {
+					f.createSpan({ text: problem, cls: 'mod-warning' });
+					return;
+				}
+				const turn = yearTurnKey(kind, todayIso());
+				f.appendText(`Today's: ${notePathFor(settings, periodOf(kind, todayIso()).key)}`);
+				f.createEl('br');
+				f.appendText(`${periodLabel(turn)}: ${notePathFor(settings, turn)}`);
 			});
 			setting.setDesc(desc);
 		};
-		setting.addText((text) =>
+		setting.addText((text) => {
+			field = text;
 			text
 				.setPlaceholder(DEFAULT_NOTE_FORMATS[kind])
 				.setValue(settings.noteFormats[kind] === DEFAULT_NOTE_FORMATS[kind] ? '' : settings.noteFormats[kind])
@@ -341,8 +390,21 @@ export class KlaarSettingTab extends PluginSettingTab {
 					settings.noteFormats[kind] = value.trim() || DEFAULT_NOTE_FORMATS[kind];
 					describe();
 					await this.plugin.saveNameSettings();
-				}),
-		);
+				});
+		});
+		if (kind === 'week') {
+			setting.addButton((button) => {
+				fixButton = button;
+				button.setButtonText('Fix').onClick(async () => {
+					const fixed = weekYearFix(settings.noteFormats.week);
+					if (!fixed) return;
+					settings.noteFormats.week = fixed;
+					field?.setValue(fixed === DEFAULT_NOTE_FORMATS.week ? '' : fixed);
+					describe();
+					await this.plugin.saveNameSettings();
+				});
+			});
+		}
 		describe();
 	}
 

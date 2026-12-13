@@ -11,6 +11,8 @@ import {
 	weekDrift,
 	weekNamesChoice,
 	isWeekName,
+	weekYearFix,
+	yearTurnKey,
 	type NoteFormats,
 } from '../../src/core/periodPaths';
 import { adjacentPeriod, parsePeriodKey } from '../../src/core/periods';
@@ -145,6 +147,40 @@ describe('isWeekName', () => {
 		expect(isWeekName('2027-W53')).toBe(true);
 		expect(isWeekName('2027-01-04')).toBe(false);
 		expect(isWeekName('Week 2')).toBe(false);
+	});
+});
+
+describe('yearTurnKey', () => {
+	it('picks the first period of next year', () => {
+		expect(yearTurnKey('day', '2026-12-13')).toBe('2027-01-01');
+		expect(yearTurnKey('month', '2026-12-13')).toBe('2027-01');
+		expect(yearTurnKey('quarter', '2026-12-13')).toBe('2027-Q1');
+		expect(yearTurnKey('year', '2026-12-13')).toBe('2027');
+	});
+	it('picks the nearest week 1 that starts in December, where year tokens disagree', () => {
+		// Week 1 of 2026 starts on Monday 29 December 2025; 2027, 2028 and 2029 start in January.
+		expect(yearTurnKey('week', '2026-12-13')).toBe('2026-W01');
+		expect(yearTurnKey('week', '2027-06-01')).toBe('2026-W01');
+		expect(yearTurnKey('week', '2029-03-01')).toBe('2030-W01');
+	});
+});
+
+describe('weekYearFix', () => {
+	it('swaps a calendar year for the week year in a week format without months or days', () => {
+		expect(weekYearFix('YYYY-[W]WW')).toBe('GGGG-[W]WW');
+		expect(weekYearFix('YYYY/[Week] WW')).toBe('GGGG/[Week] WW');
+		expect(weekYearFix('YY-[W]WW')).toBe('GG-[W]WW');
+	});
+	it('uses the locale week year with locale weeks', () => {
+		expect(weekYearFix('YYYY-[W]ww')).toBe('gggg-[W]ww');
+	});
+	it('leaves formats that are fine alone', () => {
+		expect(weekYearFix('GGGG-[W]WW')).toBeNull();
+		expect(weekYearFix('gggg-[W]ww')).toBeNull();
+		// A month folder goes by the Monday's calendar year.
+		expect(weekYearFix('YYYY/MM/GGGG-[W]WW')).toBeNull();
+		// Text in brackets is not a token.
+		expect(weekYearFix('[Years YYYY]/GGGG-[W]WW')).toBeNull();
 	});
 });
 
