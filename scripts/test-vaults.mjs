@@ -123,6 +123,7 @@ vault('2 Daily notes in year and month folders', {
 			'Settings → Klaar → Journal notes shows "Use Daily notes settings". Copy, then Cancel: nothing changes.',
 			'Copy again and confirm: Folder becomes _Today, Daily → Format YYYY/MM/YYYY-MM-DD, Daily → Template Templates/Daily.md.',
 			"Daily → Format reads Today's: " + nested(today, key.day(today)),
+			'Daily, Weekly, Monthly, Quarterly and Yearly → Format each show a "How formats work" link; it opens the docs at "Write a note format".',
 			'Weekly → Format: type YYYY/MM/GGGG-[W]WW. It shows ' +
 				nested(monday(today), key.week(today)) +
 				', and under it where week 1 of a year that starts in December goes (in the December folder of the year before).',

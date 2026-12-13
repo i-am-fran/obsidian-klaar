@@ -118,6 +118,8 @@ const MARKER_ALIASES = ['status', 'checkbox', 'task marker'];
 
 const FEEDBACK_URL = `mailto:iamfranrealm@icloud.com?subject=${encodeURIComponent('Klaar feedback')}`;
 const COFFEE_URL = 'https://www.buymeacoffee.com/iamfran';
+/** The docs section on format letters, linked under every Format field. */
+const FORMAT_HELP_URL = 'https://i-am-fran.github.io/obsidian-klaar/docs.html#note-formats';
 
 /** What a period is called next to its path under a format field: `Week 1 of 2026, from 29 December 2025`, `January 2027`. */
 function periodLabel(key: string): string {
@@ -359,6 +361,8 @@ export class KlaarSettingTab extends PluginSettingTab {
 						? 'Folders for new notes, like GGGG/GGGG-[W]WW. Text in [brackets] is kept as written.'
 						: 'Folders for new notes, like YYYY/MM/YYYY-MM-DD. Text in [brackets] is kept as written; the file name is always the date as Klaar writes it.',
 				);
+				f.appendText(' ');
+				f.createEl('a', { text: 'How formats work', href: FORMAT_HELP_URL });
 				f.createEl('br');
 				if (drift) {
 					f.appendText(

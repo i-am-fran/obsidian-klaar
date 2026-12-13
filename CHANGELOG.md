@@ -4,6 +4,7 @@
 
 - New setting: **Name week notes by this format** names week notes like Periodic Notes, for formats like `gggg-[W]ww`.
 - Note formats show where a note at the turn of the year goes, and a week format using `YYYY` gets a **Fix** button.
+- Each Format field links to a page that explains the letters, like why `GGGG` and `gggg` aren't the same.
 
 ## 2026.12.4
 
