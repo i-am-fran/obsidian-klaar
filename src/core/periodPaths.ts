@@ -184,27 +184,50 @@ const WEEK_CHECK = { from: '2018-W01', until: '2032-01-01' };
  * A week needs a week-shaped name that tells the weeks apart and reads back to the same week: `gggg-[W]ww` does,
  * `YYYY-[W]WW` doesn't, as it gives the first weeks of 2018 and 2019 the same name.
  */
-export function formatProblem(kind: PeriodKind, fmt: string, format: DateFormatter): string | null {
+export function formatProblem(kind: PeriodKind, fmt: string, format: DateFormatter, today?: IsoDate): string | null {
 	const used = fmt.trim() || DEFAULT_NOTE_FORMATS[kind];
 	for (const key of SAMPLES[kind]) {
 		const name = formatParts(key, used, format)?.name ?? '';
 		const fits = kind === 'week' ? WEEK_NAME.test(name) : name === key;
 		if (!fits) return `The file name must look like ${key}, not ${name || 'nothing'}.`;
 	}
-	if (kind === 'week') return weekFormatProblem(used, format);
+	if (kind === 'week') return weekFormatProblem(used, format, today);
 	return null;
 }
 
-function weekFormatProblem(fmt: string, format: DateFormatter): string | null {
+/** Two weeks a format gives the same name, by their Mondays. */
+interface WeekClash {
+	name: string;
+	first: IsoDate;
+	second: IsoDate;
+}
+
+/**
+ * Why a week format can't name week notes: a name that isn't week-shaped, or two weeks sharing one (told by the
+ * clash nearest to `today`, or the first one without it), or a name that doesn't read back to its week.
+ */
+function weekFormatProblem(fmt: string, format: DateFormatter, today?: IsoDate): string | null {
 	const names = periodNames({ ...DEFAULT_NOTE_FORMATS, week: fmt }, format);
+	const seen = new Map<string, IsoDate>();
+	const clashes: WeekClash[] = [];
+	let unreadable: string | null = null;
 	let week = parsePeriodKey(WEEK_CHECK.from);
 	while (week && week.start < WEEK_CHECK.until) {
 		const name = names.nameOf(week.key);
 		if (!WEEK_NAME.test(name)) return `The file name must look like ${week.key}, not ${name || 'nothing'}.`;
-		if (names.keyOf(name) !== week.key) return `Two weeks would get the same file name, ${name}.`;
+		const earlier = seen.get(name);
+		if (earlier) clashes.push({ name, first: earlier, second: week.start });
+		else if (names.keyOf(name) !== week.key) unreadable ??= name;
+		seen.set(name, week.start);
 		week = adjacentPeriod('week', week, 1);
 	}
-	return null;
+	const distance = (c: WeekClash) => (today ? Math.abs(Number(c.second.slice(0, 4)) - Number(today.slice(0, 4))) : 0);
+	const clash = [...clashes].sort((a, b) => distance(a) - distance(b))[0];
+	if (clash) {
+		const day = (d: IsoDate) => asciiDigits(format(d, 'D MMMM YYYY'));
+		return `Two weeks would both be named ${clash.name}: the weeks of ${day(clash.first)} and ${day(clash.second)}.`;
+	}
+	return unreadable ? `Klaar can't read ${unreadable} back as a week.` : null;
 }
 
 /**

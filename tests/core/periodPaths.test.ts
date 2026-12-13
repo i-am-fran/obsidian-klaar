@@ -234,7 +234,14 @@ describe('formatProblem', () => {
 	});
 	it('catches a week format that gives two weeks the same name', () => {
 		// YYYY is the calendar year, so ISO 2018-W01 (from 1 January 2018) and 2019-W01 (from 31 December 2018) clash.
-		expect(formatProblem('week', 'YYYY-[W]WW', format)).toBe('Two weeks would get the same file name, 2018-W01.');
+		expect(formatProblem('week', 'YYYY-[W]WW', format)).toBe(
+			'Two weeks would both be named 2018-W01: the weeks of 1 January 2018 and 31 December 2018.',
+		);
+	});
+	it('names the clash nearest to today', () => {
+		expect(formatProblem('week', 'YYYY-[W]WW', format, '2026-12-13')).toBe(
+			'Two weeks would both be named 2024-W01: the weeks of 1 January 2024 and 30 December 2024.',
+		);
 	});
 	it('names a week file name that is not a week', () => {
 		expect(formatProblem('week', 'YYYY/MMMM', format)).toBe('The file name must look like 2026-W01, not December.');

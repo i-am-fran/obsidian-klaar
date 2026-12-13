@@ -347,9 +347,11 @@ export class KlaarSettingTab extends PluginSettingTab {
 		let fixButton: ButtonComponent | null = null;
 		const describe = () => {
 			const fmt = settings.noteFormats[kind];
-			const problem = formatProblem(kind, fmt, formatDate);
-			const drift = kind === 'week' && !problem ? weekDriftNote(fmt) : null;
 			const fix = kind === 'week' ? weekYearFix(fmt) : null;
+			const found = formatProblem(kind, fmt, formatDate, todayIso());
+			// A problem the Fix button solves is already told by its own line.
+			const problem = found && fix && !formatProblem(kind, fix, formatDate) ? null : found;
+			const drift = kind === 'week' && !found ? weekDriftNote(fmt) : null;
 			fixButton?.buttonEl.toggle(fix !== null);
 			const desc = createFragment((f) => {
 				f.appendText(
