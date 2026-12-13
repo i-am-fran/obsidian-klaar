@@ -27,8 +27,8 @@ import {
 	type NoteFormats,
 } from './core/periodPaths';
 import { parsePeriodKey, periodOf, type EnabledPeriods, type PeriodKind } from './core/periods';
-import { formatDate, notePathFor, readNoteSources } from './obsidian/periodNotes';
-import { confirm } from './ui/confirmModal';
+import { formatDate, namesOf, notePathFor, readNoteSources } from './obsidian/periodNotes';
+import { choose, confirm } from './ui/confirmModal';
 import type { DateLabelStyle } from './core/dateLabels';
 import { DEFAULT_TAG_RULES, ROLE_LABELS, canMarkInProgress, type TagRole, type TagRule } from './core/tagRules';
 import type KlaarPlugin from './main';
@@ -452,8 +452,9 @@ export class KlaarSettingTab extends PluginSettingTab {
 				? `\nWeek notes are named like ${from}.`
 				: '\nWeek notes keep ISO names, so task links stay right.';
 		}
-		await this.plugin.saveSettings();
-		this.plugin.rebuildIndex();
+		await this.plugin.saveNameSettings();
+		const changes = await this.plugin.weekLinkChanges(namesOf(settings));
+		await this.plugin.syncWeekLinks(changes > 0 && (await this.askWeekLinks(changes, false)) === 'change');
 		this.update();
 
 		const problems = kinds.flatMap((kind) => {
@@ -477,7 +478,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 		const folder = cleanFolder(sources.find((s) => s.kind === 'week')?.folder ?? '');
 		const inFolder = (path: string) => folder === '' || path.startsWith(`${folder}/`);
 		const weekNotes = this.app.vault.getMarkdownFiles().filter((f) => inFolder(f.path) && isWeekName(f.basename)).length;
-		const choice = weekNamesChoice({ weekLinks, weekNotes });
+		const choice = weekNamesChoice({ weekLinks, weekNotes, current: this.plugin.settings.weekNamesFromFormat });
 		if (choice !== 'ask') return choice === 'format';
 		return confirm(this.app, {
 			title: `Name week notes like ${from}?`,
@@ -490,6 +491,31 @@ export class KlaarSettingTab extends PluginSettingTab {
 			action: `Like ${from}`,
 			cancel: 'ISO weeks',
 		});
+	}
+
+	/**
+	 * Week notes are named a new way, and `changes` week links in tasks would read as other weeks. Klaar can't tell how
+	 * they were written: its own suggestions name weeks the old way (change them, so each task keeps its week), but a
+	 * link typed to match a week note's name already uses the new one (keep it). Null when cancelled, if `cancellable`.
+	 */
+	private askWeekLinks(changes: number, cancellable: boolean): Promise<'change' | 'keep' | null> {
+		return choose<'change' | 'keep' | null>(this.app, {
+			title: 'Week links in tasks',
+			message:
+				`Week notes are now named a different way, and ${plural(changes, 'week link')} in your tasks would point to other weeks. ` +
+				'Change them so each task keeps its week, or keep them as written if you typed them to match your week notes’ names.',
+			choices: [
+				...(cancellable ? [{ text: 'Cancel', value: null }] : []),
+				{ text: 'Keep links', value: 'keep' },
+				{ text: 'Change links', value: 'change' },
+			],
+		}).then((answer) => answer ?? (cancellable ? null : 'keep'));
+	}
+
+	/** Leaving the settings: week links follow a week format edited while week names come from it. */
+	hide(): void {
+		super.hide();
+		void this.plugin.syncWeekLinks();
 	}
 
 	/**
@@ -574,7 +600,16 @@ export class KlaarSettingTab extends PluginSettingTab {
 		else (settings as unknown as Record<string, unknown>)[key] = value;
 
 		if (key === 'weekNamesFromFormat') {
+			// Task links name weeks the old way; changing the names moves them to the same weeks under the new ones.
+			const changes = await this.plugin.weekLinkChanges(namesOf(settings));
+			const links = changes > 0 ? await this.askWeekLinks(changes, true) : 'change';
+			if (links === null) {
+				settings.weekNamesFromFormat = !(value as boolean);
+				this.update();
+				return;
+			}
 			await this.plugin.saveNameSettings();
+			await this.plugin.syncWeekLinks(links === 'change');
 			this.update();
 		} else if (TAG_KEYS.has(key)) {
 			await this.plugin.saveTagSettings();

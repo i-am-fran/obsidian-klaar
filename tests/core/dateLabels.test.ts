@@ -1,5 +1,20 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { doneLabel, scheduleLabel, scheduleTiming } from '../../src/core/dateLabels';
+import { moment } from 'obsidian';
+import { DEFAULT_NOTE_FORMATS, periodNames } from '../../src/core/periodPaths';
+
+vi.mock('obsidian', async () => ({ moment: (await import('moment')).default }));
+
+describe('scheduleLabel with week names from the format', () => {
+	const localeWeeks = periodNames({ ...DEFAULT_NOTE_FORMATS, week: 'gggg-[W]ww' }, (d, f) => moment(d).format(f));
+	test('numbers a week like its note name', () => {
+		// ISO 2027-W01 is the note 2027-W02.
+		expect(scheduleLabel('2027-W01', '2026-10-20', 'friendly', 'en-GB', localeWeeks)).toBe('Week 2, 2027');
+		// ISO 2026-W53 (from 28 December 2026) is the first week of 2027 there.
+		expect(scheduleLabel('2026-W53', '2026-10-20', 'friendly', 'en-GB', localeWeeks)).toBe('Week 1, 2027');
+		expect(scheduleLabel('2026-W43', '2026-10-20', 'friendly', 'en-GB', localeWeeks)).toBe('Week 43');
+	});
+});
 
 const today = '2026-10-20';
 const friendly = (key: string) => scheduleLabel(key, today, 'friendly', 'en-GB');

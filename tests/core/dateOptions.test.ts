@@ -1,6 +1,23 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { buildDateOptions, currentPeriods, matchDateOptions } from '../../src/core/dateOptions';
 import { ALL_PERIODS } from '../../src/core/periods';
+import { DEFAULT_NOTE_FORMATS, periodNames } from '../../src/core/periodPaths';
+import { moment } from 'obsidian';
+
+vi.mock('obsidian', async () => ({ moment: (await import('moment')).default }));
+
+/** Week notes named like Periodic Notes' default, `gggg-[W]ww`: ISO 2027-W01 is `2027-W02` in moment's `en` locale. */
+const localeWeeks = periodNames({ ...DEFAULT_NOTE_FORMATS, week: 'gggg-[W]ww' }, (d, f) => moment(d).format(f));
+
+describe('matchDateOptions with week names from the format', () => {
+	test('reads a typed week name as the week that note is for', () => {
+		expect(matchDateOptions('2027-W02', today, ALL_PERIODS, localeWeeks)[0]).toEqual({ label: '2027-W02', key: '2027-W01' });
+		expect(matchDateOptions('2027-w02', today, ALL_PERIODS, localeWeeks)[0]).toEqual({ label: '2027-W02', key: '2027-W01' });
+	});
+	test('still reads other typed keys as themselves', () => {
+		expect(matchDateOptions('2027-01-04', today, ALL_PERIODS, localeWeeks)[0]).toEqual({ label: '2027-01-04', key: '2027-01-04' });
+	});
+});
 
 const today = '2026-10-19'; // a Monday
 

@@ -15,7 +15,7 @@ export function renderScheduleChip(app: App, settings: KlaarSettings, key: strin
 	const timing = scheduleTiming(key, today, open);
 	if (timing !== 'none') chip.addClass(`is-${timing}`);
 	setIcon(chip.createSpan({ cls: 'klaar-chip-icon' }), 'calendar');
-	chip.createSpan({ text: scheduleLabel(key, today, settings.dateLabels) });
+	chip.createSpan({ text: scheduleLabel(key, today, settings.dateLabels, undefined, namesOf(settings)) });
 	chip.addEventListener('mousedown', (evt) => evt.preventDefault());
 	chip.addEventListener('click', (evt) => {
 		evt.preventDefault();
@@ -77,7 +77,7 @@ function buildDecorations(view: EditorView, app: App, settings: KlaarSettings): 
 				const a = line.from + s.from;
 				const b = line.from + s.to;
 				if (touched(a, b)) continue;
-				const id = `s|${s.key}|${scheduleLabel(s.key, today, settings.dateLabels)}|${scheduleTiming(s.key, today, open)}`;
+				const id = `s|${s.key}|${scheduleLabel(s.key, today, settings.dateLabels, undefined, namesOf(settings))}|${scheduleTiming(s.key, today, open)}`;
 				builder.add(a, b, Decoration.replace({ widget: new ElementWidget(id, () => renderScheduleChip(app, settings, s.key, open)) }));
 			}
 			const done = spans.done;

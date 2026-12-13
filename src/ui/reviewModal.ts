@@ -5,6 +5,7 @@ import { isOverdue, taskPeriod } from '../core/query';
 import { setChecked, toggleCancelled, toggleSomeday } from '../core/taskLine';
 import type { TaskRef } from '../core/tasks';
 import { rewriteTask, sendTask, undoSend, type SendRecord } from '../obsidian/moveTask';
+import { namesOf } from '../obsidian/periodNotes';
 import type { KlaarSettings } from '../settings';
 import { openScheduleModal } from './scheduleModal';
 import { renderTaskText } from './tagHighlight';
@@ -119,7 +120,10 @@ class ReviewModal extends Modal {
 		meta.appendText(this.app.vault.getFileByPath(task.path)?.basename ?? task.path);
 		if (task.scheduleKey) {
 			meta.appendText(' · overdue since ');
-			meta.createSpan({ cls: 'klaar-review-overdue', text: scheduleLabel(task.scheduleKey, todayIso(), this.settings.dateLabels) });
+			meta.createSpan({
+				cls: 'klaar-review-overdue',
+				text: scheduleLabel(task.scheduleKey, todayIso(), this.settings.dateLabels, undefined, namesOf(this.settings)),
+			});
 		}
 
 		// Where it can go, as a quiet list; parking, cancelling and skipping sit underneath as plain text.

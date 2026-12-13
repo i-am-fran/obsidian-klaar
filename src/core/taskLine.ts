@@ -454,3 +454,23 @@ export function moveDoneToSection(lines: string[], markers: MarkerSettings = ALL
 	while (insertAt > doneAt + 1 && (kept[insertAt - 1] as string).trim() === '') insertAt--;
 	return [...kept.slice(0, insertAt), ...moved, ...kept.slice(insertAt)];
 }
+
+/**
+ * Every task's schedule links in `text` renamed from `from` names to `to` names, so each keeps its period when the way
+ * week notes are named changes (`>[[2027-W01]]` becomes `>[[2027-W02]]` for the same week). Links `from` can't read,
+ * and lines that aren't tasks, stay as they are. `count` is how many links changed.
+ */
+export function renameScheduleLinks(text: string, from: PeriodNames, to: PeriodNames): { text: string; count: number } {
+	let count = 0;
+	const lines = text.split('\n').map((line) => {
+		if (!MARKER.test(line) || !line.includes('>[[')) return line;
+		return line.replace(SCHEDULE_LINK, (link: string, name: string) => {
+			const key = from.keyOf(name);
+			const renamed = key === null ? name : to.nameOf(key);
+			if (renamed === name) return link;
+			count++;
+			return `>[[${renamed}]]`;
+		});
+	});
+	return { text: lines.join('\n'), count };
+}

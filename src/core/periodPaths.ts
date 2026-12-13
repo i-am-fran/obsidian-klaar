@@ -45,10 +45,10 @@ export function asciiDigits(text: string): string {
 }
 
 /** A format applied to a period's first day, split into its folder parts and its file name. */
-function formatParts(key: string, fmt: string, format: DateFormatter): { dirs: string[]; name: string } | null {
+function formatParts(key: string, fmt: string, format: DateFormatter, on?: IsoDate): { dirs: string[]; name: string } | null {
 	const period = parsePeriodKey(key);
 	if (!period) return null;
-	const parts = asciiDigits(format(period.start, fmt))
+	const parts = asciiDigits(format(on ?? period.start, fmt))
 		.split('/')
 		.filter((p) => p.trim() !== '');
 	return { dirs: parts.slice(0, -1), name: parts[parts.length - 1] ?? '' };
@@ -83,9 +83,10 @@ export function isWeekName(name: string): boolean {
  * How to name week notes after copying a week format that numbers weeks differently from ISO, from what's in the
  * vault. Klaar's `>[[week]]` links and its own week notes are named the ISO way, Periodic Notes' week notes its own
  * way, and a week-shaped name doesn't say which it is. With nothing in the vault, match Periodic Notes; with links
- * but no week notes, keep the links right; with week notes, ask.
+ * but no week notes, keep the links right; with week notes, ask. Names already taken from the format stay that way.
  */
-export function weekNamesChoice(found: { weekLinks: number; weekNotes: number }): 'format' | 'iso' | 'ask' {
+export function weekNamesChoice(found: { weekLinks: number; weekNotes: number; current?: boolean }): 'format' | 'iso' | 'ask' {
+	if (found.current) return 'format';
 	if (found.weekNotes > 0) return 'ask';
 	return found.weekLinks === 0 ? 'format' : 'iso';
 }
@@ -137,8 +138,8 @@ function weekKeyForName(name: string, year: number, week: number, nameOf: (key: 
 
 /**
  * Vault path of the note for a period key: `folder`, the folders its kind's format names (formatted on the period's
- * first day, so a week by its Monday), then the note's name from `names`: the key itself unless week notes are named
- * by their format.
+ * first day, so a week by its Monday, or by its first day in the language when week notes are named by their format),
+ * then the note's name from `names`: the key itself unless week notes are named by their format.
  */
 export function periodNotePath(
 	folder: string,
@@ -148,7 +149,11 @@ export function periodNotePath(
 	names: PeriodNames = ISO_NAMES,
 ): string {
 	const period = parsePeriodKey(key);
-	const dirs = period ? (formatParts(key, formatOf(formats, period.kind), format)?.dirs ?? []) : [];
+	// Week notes named by their format are filed like Periodic Notes files them: by the day the week starts in the
+	// language (Sunday in US English), which can be in the month before the Monday.
+	const localStart =
+		period?.kind === 'week' && names !== ISO_NAMES ? addDays(period.start, -Number(asciiDigits(format(period.start, 'e')))) : undefined;
+	const dirs = period ? (formatParts(key, formatOf(formats, period.kind), format, localStart)?.dirs ?? []) : [];
 	const name = names.nameOf(key);
 	return [cleanFolder(folder), ...dirs, `${name}.md`].filter((p) => p !== '').join('/');
 }

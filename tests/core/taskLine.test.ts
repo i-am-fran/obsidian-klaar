@@ -21,6 +21,7 @@ import {
 	setInProgressMarker,
 	setOpenMarker,
 	setSchedule,
+	renameScheduleLinks,
 	taskMarker,
 	toggleCancelled,
 	toggleIdea,
@@ -33,6 +34,30 @@ vi.mock('obsidian', async () => ({ moment: (await import('moment')).default }));
 
 /** Week notes named like Periodic Notes' default, `gggg-[W]ww`: ISO 2027-W01 is `2027-W02` in moment's `en` locale. */
 const localeWeeks = periodNames({ ...DEFAULT_NOTE_FORMATS, week: 'gggg-[W]ww' }, (d, f) => moment(d).format(f));
+
+describe('renameScheduleLinks', () => {
+	const iso = periodNames(DEFAULT_NOTE_FORMATS, (d, f) => moment(d).format(f));
+	test('rewrites week links in tasks so they keep their week when week names change', () => {
+		const text = ['- [ ] Plan >[[2027-W01]]', '  - [x] Sub >[[2027-W05]] (@done [[2027-01-30]])', '- [ ] Day >[[2027-01-04]]'].join('\n');
+		const { text: out, count } = renameScheduleLinks(text, iso, localeWeeks);
+		expect(out).toBe(
+			['- [ ] Plan >[[2027-W02]]', '  - [x] Sub >[[2027-W06]] (@done [[2027-01-30]])', '- [ ] Day >[[2027-01-04]]'].join('\n'),
+		);
+		expect(count).toBe(2);
+		// And back again.
+		expect(renameScheduleLinks(out, localeWeeks, iso)).toEqual({ text, count: 2 });
+	});
+	test('gives a week 53 link the name its format has for that week', () => {
+		expect(renameScheduleLinks('- [ ] Wrap up >[[2026-W53]]', iso, localeWeeks).text).toBe('- [ ] Wrap up >[[2027-W01]]');
+	});
+	test('leaves lines that are not tasks, and links it cannot read, alone', () => {
+		const text = 'Notes >[[2027-W01]]\n- [ ] Plan >[[Meeting]]\n- [ ] Plan [[2027-W01]]';
+		expect(renameScheduleLinks(text, iso, localeWeeks)).toEqual({ text, count: 0 });
+	});
+	test('keeps Windows line endings', () => {
+		expect(renameScheduleLinks('- [ ] A >[[2027-W01]]\r\n- [ ] B', iso, localeWeeks).text).toBe('- [ ] A >[[2027-W02]]\r\n- [ ] B');
+	});
+});
 
 describe('schedule links named by the week format', () => {
 	test('reads a link by the note name and gives the ISO week', () => {

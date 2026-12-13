@@ -6,6 +6,7 @@ import { PERIOD_ORDER, adjacentPeriod, periodOf, type Period, type PeriodKind } 
 import { DEFAULT_SETTINGS, type KlaarSettings, KlaarSettingTab } from './settings';
 import { TaskIndex } from './obsidian/taskIndex';
 import { namesOf, openPeriodNote, periodOfFile } from './obsidian/periodNotes';
+import { ISO_NAMES, type PeriodNames } from './core/periodPaths';
 import { movesPhysically, placeInPeriodNote } from './obsidian/moveTask';
 import { blockForPeriodNote, blocksForLines, openTopLevelBlocks, type TaskBlock } from './core/taskMove';
 import { DEFAULT_TAG_RULES, canMarkInProgress, cyclePriorityTag, normaliseTagRules, toggleInProgress } from './core/tagRules';
@@ -17,6 +18,7 @@ import {
 	parseTaskLine,
 	plainLineToTask,
 	prependBlock,
+	renameScheduleLinks,
 	setSchedule,
 	taskBlockEnd,
 	toggleCancelled,
@@ -54,6 +56,8 @@ export default class KlaarPlugin extends Plugin {
 	private scheduled!: ScheduledSection;
 	/** Re-reads the vault after the folder setting changes, so implicit periods are recomputed; views refresh on 'updated'. */
 	readonly rebuildIndex = debounce(() => void this.index.build(), 500, true);
+	/** How task links name weeks in the vault: the names in use when links were last made to match the settings. */
+	private linkNames: PeriodNames = ISO_NAMES;
 	/** Registered once; its contents are swapped when display settings change (new plugin instances, so editors redraw). */
 	private readonly editorExtensions: Extension[] = [];
 	private readonly refreshEditors = debounce(
@@ -67,6 +71,7 @@ export default class KlaarPlugin extends Plugin {
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
+		this.linkNames = namesOf(this.settings);
 		this.applyCheckboxIcons();
 		this.addSettingTab(new KlaarSettingTab(this.app, this));
 
@@ -589,6 +594,49 @@ export default class KlaarPlugin extends Plugin {
 		await this.saveSettings();
 		this.rebuildIndex();
 		this.refreshEditors();
+	}
+
+	/** How many week links in tasks would change if weeks were named by `to` instead of the names links use now. */
+	async weekLinkChanges(to: PeriodNames): Promise<number> {
+		const from = this.linkNames;
+		if (from === to) return 0;
+		let count = 0;
+		for (const file of this.app.vault.getMarkdownFiles()) {
+			const text = await this.app.vault.cachedRead(file);
+			if (text.includes('>[[')) count += renameScheduleLinks(text, from, to).count;
+		}
+		return count;
+	}
+
+	/**
+	 * After the way week notes are named changed (the setting, a copied format, or the week format while names come
+	 * from it): rewrites every task's week links to the new names, so each task keeps its week, and says how many
+	 * changed. With `rewrite` false the links stay as written, as they already use the new names.
+	 */
+	async syncWeekLinks(rewrite = true): Promise<number> {
+		const from = this.linkNames;
+		const to = namesOf(this.settings);
+		if (from === to) return 0;
+		if (!rewrite) {
+			this.linkNames = to;
+			return 0;
+		}
+		let count = 0;
+		for (const file of this.app.vault.getMarkdownFiles()) {
+			const text = await this.app.vault.cachedRead(file);
+			if (!text.includes('>[[') || renameScheduleLinks(text, from, to).count === 0) continue;
+			await this.app.vault.process(file, (current) => {
+				const renamed = renameScheduleLinks(current, from, to);
+				count += renamed.count;
+				return renamed.text;
+			});
+		}
+		this.linkNames = to;
+		if (count > 0) {
+			this.rebuildIndex();
+			new Notice(`Klaar updated ${count === 1 ? '1 week link' : `${count} week links`} in tasks, so each keeps its week.`);
+		}
+		return count;
 	}
 
 	/** Saves after a tag rule changed: task meanings are re-read and open editors recoloured. */

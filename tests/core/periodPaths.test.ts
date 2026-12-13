@@ -113,6 +113,14 @@ describe('periodNames', () => {
 			expect(locale.keyOf(key)).toBe(key);
 		}
 	});
+	it('files a week like Periodic Notes, by the day its week starts in the language', () => {
+		// The week of Monday 1 March 2027 starts on Sunday 28 February in moment's en locale.
+		const byMonth = { ...flat, week: 'YYYY/MM/gggg-[W]ww' };
+		const names = periodNames(byMonth, format);
+		expect(periodNotePath('J', '2027-W09', byMonth, format, names)).toBe('J/2027/02/2027-W10.md');
+		// Named by ISO week (the setting off), the week is still filed by its Monday.
+		expect(periodNotePath('J', '2027-W09', byMonth, format)).toBe('J/2027/03/2027-W09.md');
+	});
 	it('finds a note named by its format', () => {
 		expect(periodKeyForPath('J/2027-W02.md', 'J', locale)).toBe('2027-W01');
 	});
@@ -130,6 +138,10 @@ describe('weekDrift', () => {
 });
 
 describe('weekNamesChoice', () => {
+	it('keeps week names from the format when they are already on', () => {
+		expect(weekNamesChoice({ weekLinks: 12, weekNotes: 0, current: true })).toBe('format');
+		expect(weekNamesChoice({ weekLinks: 0, weekNotes: 0, current: true })).toBe('format');
+	});
 	it('names weeks like Periodic Notes in a vault with no week notes or week links, as nothing can break', () => {
 		expect(weekNamesChoice({ weekLinks: 0, weekNotes: 0 })).toBe('format');
 	});
