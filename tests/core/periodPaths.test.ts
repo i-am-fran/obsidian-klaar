@@ -96,8 +96,14 @@ describe('formatProblem', () => {
 		expect(formatProblem('day', 'YYYY/DD.MM.YYYY', format)).toBe('The file name must look like 2026-01-01, not 01.01.2026.');
 		expect(formatProblem('month', 'YYYY/MMMM', format)).toBe('The file name must look like 2026-01, not January.');
 	});
-	it('catches locale weeks that drift from ISO weeks', () => {
-		expect(formatProblem('week', 'gggg-[W]ww', format)).toBe('The file name must look like 2027-W01, not 2027-W02.');
+	it('accepts common week formats whose numbers drift from ISO weeks at year ends', () => {
+		// Klaar names the file by the key anyway, so only the shape of the name matters.
+		for (const fmt of ['YYYY/MM/YYYY-[W]ww', 'YYYY-[W]WW', 'gggg-[W]ww']) {
+			expect(formatProblem('week', fmt, format)).toBeNull();
+		}
+	});
+	it('names a week file name that is not a week', () => {
+		expect(formatProblem('week', 'YYYY/MMMM', format)).toBe('The file name must look like 2026-W01, not December.');
 	});
 });
 

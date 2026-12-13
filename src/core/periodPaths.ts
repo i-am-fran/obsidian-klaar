@@ -60,12 +60,17 @@ export function periodKeyForPath(path: string, folder: string): string | null {
 	return parsePeriodKey(key) ? key : null;
 }
 
-/** Why `fmt` can't name `kind` notes (its file name part isn't the period key), or null when it can. */
+/**
+ * Why `fmt` can't name `kind` notes (its file name part isn't the period key), or null when it can. A week only needs
+ * a week-shaped name: `YYYY-[W]WW` and `gggg-[W]ww` are what people use, and their year or week number drifts from
+ * the ISO key near year ends, which doesn't matter because Klaar names the file by the key.
+ */
 export function formatProblem(kind: PeriodKind, fmt: string, format: DateFormatter): string | null {
 	const used = fmt.trim() || DEFAULT_NOTE_FORMATS[kind];
 	for (const key of SAMPLES[kind]) {
-		const name = formatParts(key, used, format)?.name;
-		if (name !== key) return `The file name must look like ${key}, not ${name || 'nothing'}.`;
+		const name = formatParts(key, used, format)?.name ?? '';
+		const fits = kind === 'week' ? parsePeriodKey(name)?.kind === 'week' : name === key;
+		if (!fits) return `The file name must look like ${key}, not ${name || 'nothing'}.`;
 	}
 	return null;
 }

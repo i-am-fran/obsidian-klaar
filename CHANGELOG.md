@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.4
+
+- **Week formats like `YYYY-[W]WW` no longer show a warning.** Klaar names week notes `2026-W01` itself, so a format whose year or week number differs at the turn of the year is fine.
+
 ## 2026.12.3
 
 - **Journal notes in subfolders.** Each period type now has a note format, like `YYYY/MM/YYYY-MM-DD` for `Daily/2026/12/2026-12-11.md`. File names stay the same, so your links keep working, and existing notes are still found.
