@@ -1,5 +1,5 @@
 import type { IsoDate } from './dates';
-import { parsePeriodKey } from './periods';
+import { ISO_NAMES, type PeriodNames } from './periodPaths';
 
 export interface ParsedLine {
 	/** `[x]` or `[X]`. */
@@ -101,12 +101,12 @@ function isCheckedChar(c: string): boolean {
 	return c === 'x' || c === 'X';
 }
 
-/** Every `>[[KEY]]` in the body whose KEY is a valid period key, in order. */
-function scheduleLinks(body: string): LinkMatch[] {
+/** Every `>[[NAME]]` in the body whose NAME is a period note's name, in order, with the period key it stands for. */
+function scheduleLinks(body: string, names: PeriodNames = ISO_NAMES): LinkMatch[] {
 	const found: LinkMatch[] = [];
 	for (const m of body.matchAll(SCHEDULE_LINK)) {
-		const key = m[1] ?? '';
-		if (parsePeriodKey(key)) found.push({ index: m.index, length: m[0].length, key });
+		const key = names.keyOf(m[1] ?? '');
+		if (key) found.push({ index: m.index, length: m[0].length, key });
 	}
 	return found;
 }
@@ -141,11 +141,14 @@ export function isParked(t: { someday: boolean; question: boolean; idea: boolean
 	return t.someday || t.question || t.idea;
 }
 
-/** Null for a line that is not a task, including one whose `[>]`, `[<]`, `[?]` or `[I]` marker is switched off in `markers`. */
-export function parseTaskLine(line: string, markers: MarkerSettings = ALL_MARKERS): ParsedLine | null {
+/**
+ * Null for a line that is not a task, including one whose `[>]`, `[<]`, `[?]` or `[I]` marker is switched off in
+ * `markers`. `names` reads the schedule link's note name as a period key.
+ */
+export function parseTaskLine(line: string, markers: MarkerSettings = ALL_MARKERS, names: PeriodNames = ISO_NAMES): ParsedLine | null {
 	const parts = split(line);
 	if (!parts || !markerInUse(parts.stateChar, markers)) return null;
-	const links = scheduleLinks(parts.body);
+	const links = scheduleLinks(parts.body, names);
 	const link = links[links.length - 1];
 	const text = removeLinks(parts.body, links);
 	return {
@@ -168,18 +171,22 @@ export function taskMarker(line: string): string | null {
 }
 
 export interface LineSpans {
-	/** Every `>[[KEY]]` with a valid period key. */
+	/** Every `>[[NAME]]` naming a period note, with the key it stands for. */
 	schedule: { from: number; to: number; key: string }[];
 	/** The `(@done [[DATE]])` stamp, without the space before it. */
 	done: { from: number; to: number; date: IsoDate } | null;
 }
 
 /** Where the schedule links and the done stamp sit in the line (offsets from the line start), for styling them. */
-export function lineSpans(line: string): LineSpans {
+export function lineSpans(line: string, names: PeriodNames = ISO_NAMES): LineSpans {
 	const parts = split(line);
 	if (!parts) return { schedule: [], done: null };
 	const bodyStart = parts.prefix.length + parts.stateChar.length + parts.suffix.length;
-	const schedule = scheduleLinks(parts.body).map((l) => ({ from: bodyStart + l.index, to: bodyStart + l.index + l.length, key: l.key }));
+	const schedule = scheduleLinks(parts.body, names).map((l) => ({
+		from: bodyStart + l.index,
+		to: bodyStart + l.index + l.length,
+		key: l.key,
+	}));
 	let done: LineSpans['done'] = null;
 	if (parts.doneDate) {
 		const from = bodyStart + parts.body.length + 1;
@@ -188,21 +195,21 @@ export function lineSpans(line: string): LineSpans {
 	return { schedule, done };
 }
 
-/** Sets, moves or (with null) removes the schedule link. Non-task lines are returned unchanged. */
-export function setSchedule(line: string, key: string | null): string {
+/** Sets, moves or (with null) removes the schedule link, named by `names`. Non-task lines are returned unchanged. */
+export function setSchedule(line: string, key: string | null, names: PeriodNames = ISO_NAMES): string {
 	const parts = split(line);
 	if (!parts) return line;
 	const head = parts.prefix + parts.stateChar + parts.suffix;
-	const links = scheduleLinks(parts.body);
+	const links = scheduleLinks(parts.body, names);
 	const last = links[links.length - 1];
 	let body: string;
 	if (last && key !== null) {
-		const replaced = parts.body.slice(0, last.index) + `>[[${key}]]` + parts.body.slice(last.index + last.length);
+		const replaced = parts.body.slice(0, last.index) + `>[[${names.nameOf(key)}]]` + parts.body.slice(last.index + last.length);
 		body = removeLinks(replaced, links.slice(0, -1));
 	} else if (last) {
 		body = removeLinks(parts.body, links);
 	} else if (key !== null) {
-		body = `${parts.body.trimEnd()} >[[${key}]]`;
+		body = `${parts.body.trimEnd()} >[[${names.nameOf(key)}]]`;
 	} else {
 		body = parts.body;
 	}

@@ -11,6 +11,7 @@ import { matchDateOptions, type DateOption } from '../core/dateOptions';
 import { todayIso } from '../core/dates';
 import { findDateTrigger } from '../core/dateTrigger';
 import { markersOf, parseTaskLine } from '../core/taskLine';
+import { namesOf } from '../obsidian/periodNotes';
 import type { KlaarSettings } from '../settings';
 
 /** Typing `>` on a task line offers dates; choosing one inserts `>[[KEY]]`. */
@@ -45,6 +46,6 @@ export class DateSuggest extends EditorSuggest<DateOption> {
 
 	selectSuggestion(option: DateOption): void {
 		if (!this.context) return;
-		this.context.editor.replaceRange(`>[[${option.key}]]`, this.context.start, this.context.end);
+		this.context.editor.replaceRange(`>[[${namesOf(this.getSettings()).nameOf(option.key)}]]`, this.context.start, this.context.end);
 	}
 }

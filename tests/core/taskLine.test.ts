@@ -1,4 +1,6 @@
-import { describe, expect, test } from 'vitest';
+import { moment } from 'obsidian';
+import { describe, expect, test, vi } from 'vitest';
+import { DEFAULT_NOTE_FORMATS, periodNames } from '../../src/core/periodPaths';
 import {
 	ALL_MARKERS,
 	addTag,
@@ -26,6 +28,22 @@ import {
 	toggleQuestion,
 	toggleSomeday,
 } from '../../src/core/taskLine';
+
+vi.mock('obsidian', async () => ({ moment: (await import('moment')).default }));
+
+/** Week notes named like Periodic Notes' default, `gggg-[W]ww`: ISO 2027-W01 is `2027-W02` in moment's `en` locale. */
+const localeWeeks = periodNames({ ...DEFAULT_NOTE_FORMATS, week: 'gggg-[W]ww' }, (d, f) => moment(d).format(f));
+
+describe('schedule links named by the week format', () => {
+	test('reads a link by the note name and gives the ISO week', () => {
+		expect(parseTaskLine('- [ ] Plan >[[2027-W02]]', ALL_MARKERS, localeWeeks)?.scheduleKey).toBe('2027-W01');
+		expect(lineSpans('- [ ] Plan >[[2027-W02]]', localeWeeks).schedule[0]?.key).toBe('2027-W01');
+	});
+	test('writes the link with the note name', () => {
+		expect(setSchedule('- [ ] Plan', '2027-W01', localeWeeks)).toBe('- [ ] Plan >[[2027-W02]]');
+		expect(setSchedule('- [ ] Plan >[[2027-W02]]', '2027-W03', localeWeeks)).toBe('- [ ] Plan >[[2027-W04]]');
+	});
+});
 
 describe('parseTaskLine', () => {
 	test('schedule link must be > plus a valid period', () => {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.5
+
+- New setting: **Name week notes by this format** names week notes like Periodic Notes, for formats like `gggg-[W]ww`.
+- Note formats show where a note at the turn of the year goes, and a week format using `YYYY` gets a **Fix** button.
+
 ## 2026.12.4
 
 - Week formats suggest `GGGG` when `YYYY` would put week 1 in the wrong year.

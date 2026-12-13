@@ -66,6 +66,13 @@ describe('Period types settings', () => {
 		expect(daily[1]?.control?.key).toBe('templates.day');
 	});
 
+	it('offers to name week notes by their format, on the Weekly page only', () => {
+		const { pages } = setup();
+		const weekly = rows(pages[1] as SettingDefinitionPage);
+		expect(weekly.map((r) => r.name)).toEqual(['Weekly notes', 'Template', 'Format', 'Name week notes by this format']);
+		expect(weekly[3]?.control?.key).toBe('weekNamesFromFormat');
+	});
+
 	it('hides the template and format while the type is off', () => {
 		const { pages, settings } = setup();
 		const quarterly = rows(pages[3] as SettingDefinitionPage);
