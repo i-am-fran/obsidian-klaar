@@ -126,7 +126,7 @@ vault('2 Daily notes in year and month folders', {
 			'Daily, Weekly, Monthly, Quarterly and Yearly → Format each show a "How formats work" link; it opens the docs at "Write a note format".',
 			'Weekly → Format: type YYYY/MM/GGGG-[W]WW. It shows ' +
 				nested(monday(today), key.week(today)) +
-				', and under it where week 1 of a year that starts in December goes (in the December folder of the year before).',
+				', and no second line for the turn of the year.',
 			'Weekly → Format: type YYYY/GGGG-[W]WW. A line says to use GGGG for the week’s year (YYYY puts week 1 in the year before); there is no Fix button.',
 			'Weekly → Format: type gggg-[W]ww. It warns that the file name must look like an ISO week, and Weekly gets a warning dot. Clear the field: the warning goes.',
 			'Weekly has three rows: Weekly notes, Template, Format. There is no "Name week notes by this format".',

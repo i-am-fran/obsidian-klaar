@@ -12,7 +12,6 @@ import {
 import { todayIso } from './core/dates';
 import {
 	DEFAULT_NOTE_FORMATS,
-	asciiDigits,
 	cleanFolder,
 	formatProblem,
 	importNoteSettings,
@@ -111,25 +110,6 @@ const FEEDBACK_URL = `mailto:iamfranrealm@icloud.com?subject=${encodeURIComponen
 const COFFEE_URL = 'https://www.buymeacoffee.com/iamfran';
 /** The docs section on format letters, linked under every Format field. */
 const FORMAT_HELP_URL = 'https://i-am-fran.github.io/obsidian-klaar/docs.html#note-formats';
-
-/** What a period is called next to its path under a format field: `Week 1 of 2026, from 29 December 2025`, `January 2027`. */
-function periodLabel(key: string): string {
-	const period = parsePeriodKey(key);
-	if (!period) return key;
-	const date = (fmt: string) => asciiDigits(formatDate(period.start, fmt));
-	switch (period.kind) {
-		case 'day':
-			return date('D MMMM YYYY');
-		case 'week':
-			return `Week ${Number(key.slice(6))} of ${key.slice(0, 4)}, from ${date('D MMMM YYYY')}`;
-		case 'month':
-			return date('MMMM YYYY');
-		case 'quarter':
-			return `${key.slice(5)} ${key.slice(0, 4)}`;
-		case 'year':
-			return key;
-	}
-}
 
 /** Why a week format should use the week's year (`token`), from the week where it shows: YYYY puts week 1 of 2026 in 2025. */
 function weekYearHint(token: 'GGGG'): string {
@@ -307,7 +287,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 	}
 
 	/**
-	 * A format field whose description shows where today's note and one at the turn of the year go, or what's wrong
+	 * A format field whose description shows where today's note goes, or what's wrong
 	 * with the format. A week format that uses the calendar year suggests the week's year instead.
 	 */
 	private renderFormatRow(setting: Setting, kind: PeriodKind): void {
@@ -336,10 +316,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 					f.createSpan({ text: problem, cls: 'mod-warning' });
 					return;
 				}
-				const turn = yearTurnKey(kind, todayIso());
 				f.appendText(`Today's: ${notePathFor(settings, today)}`);
-				f.createEl('br');
-				f.appendText(`${periodLabel(turn)}: ${notePathFor(settings, turn)}`);
 			});
 			setting.setDesc(desc);
 		};

@@ -3,7 +3,6 @@
 ## 2026.12.5
 
 - Daily notes can be named any way that has `YYYY`, `MM` and `DD`, like `18-12-2026`. Week, month, quarter and year notes keep their ISO names.
-- Note formats show where a note at the turn of the year goes.
 - Each Format field links to a page that explains the letters, like why `GGGG` and `gggg` aren't the same.
 
 ## 2026.12.4
