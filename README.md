@@ -7,7 +7,7 @@
 Klaar is a small task manager for Obsidian. Write tasks as normal checkboxes in any note, give them a day, week, month or year, and they show up in your journal notes.
 
 - **[Install in Obsidian](https://obsidian.md/plugins?id=klaar)**
-- **[Documentation](https://i-am-fran.github.io/obsidian-klaar/)**
+- **[Documentation](https://klaar.iamfran.com/)**
 - **[Report a bug](https://github.com/i-am-fran/obsidian-klaar/issues)**
 
 <a href="https://www.buymeacoffee.com/iamfran" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" height="41" width="148"></a>
@@ -46,19 +46,19 @@ The link reads as a small chip such as `Fri 23 Oct` or `Week 43`, red when the t
 | `- [<]`   | someday     |
 | `- [-]`   | cancelled   |
 
-Two more are experimental and off until you turn them on in **Settings** → **Klaar** → **Markers**: `[?]` for a question and `[I]` for an idea. Both stay out of your day like someday tasks, and you find them under their own status in a Klaar Table or column on a board. Anything else, like `[!]`, isn't a Klaar task, and Klaar leaves it alone. Learn more: [The Basics](https://i-am-fran.github.io/obsidian-klaar/docs.html#the-basics).
+Two more are experimental and off until you turn them on in **Settings** → **Klaar** → **Markers**: `[?]` for a question and `[I]` for an idea. Both stay out of your day like someday tasks, and you find them under their own status in a Klaar Table or column on a board. Anything else, like `[!]`, isn't a Klaar task, and Klaar leaves it alone. Learn more: [The Basics](https://klaar.iamfran.com/docs.html#the-basics).
 
 ### 2. With journal notes
 
 This is where Klaar is strongest. Each day, week, month, quarter and year note lists the tasks planned for it, above your own text. The plans cascade: a week note also shows the month around it and each day inside it, so the bigger plans are there every time you plan. Today's note shows what's due today, what's still open this week and anything overdue, and folds the day's ticked tasks into a Done group. Tick a task there, and it's ticked in the note where you wrote it. A task you write straight into a journal note, without a `>` link, belongs to that note's day, week or month.
 
-A calendar in the sidebar, with week numbers, takes you between notes. Click a day or a week to open its note, and drag a task onto a day to move it. A ring marks days with open tasks, and a check marks days where everything is done. Learn more: [Plan from your journal notes](https://i-am-fran.github.io/obsidian-klaar/docs.html#journal-notes).
+A calendar in the sidebar, with week numbers, takes you between notes. Click a day or a week to open its note, and drag a task onto a day to move it. A ring marks days with open tasks, and a check marks days where everything is done. Learn more: [Plan from your journal notes](https://klaar.iamfran.com/docs.html#journal-notes).
 
 <img src="assets/screenshots/day-note.webp" alt="Today's note with Klaar: three tasks scheduled for today, grouped by note and heading, closed Scheduled this week and Overdue sections above the note's own schedule, and the calendar in the sidebar">
 
 ### 3. With Bases
 
-Klaar Table and Klaar Board show the tasks of any base, so a base for a project folder gives you that project's tasks. Search, filter, sort and group them, and act on them where they are: tick a task, reschedule it, or drag a card to Done, In progress, a priority or a date column, and Klaar changes just that line. A board by date puts everything without a date in its own Undated column. A subtask names the task it belongs to above its text, and a task with subtasks shows how many are done. Learn more: [Add a Klaar view to a base](https://i-am-fran.github.io/obsidian-klaar/docs.html#add-view).
+Klaar Table and Klaar Board show the tasks of any base, so a base for a project folder gives you that project's tasks. Search, filter, sort and group them, and act on them where they are: tick a task, reschedule it, or drag a card to Done, In progress, a priority or a date column, and Klaar changes just that line. A board by date puts everything without a date in its own Undated column. A subtask names the task it belongs to above its text, and a task with subtasks shows how many are done. Learn more: [Add a Klaar view to a base](https://klaar.iamfran.com/docs.html#add-view).
 
 <img src="assets/screenshots/board.webp" alt="A Klaar Board by status, searched for ridely: To do, Next, In progress, Someday and Done columns, each card with its priority, date chip and note">
 
@@ -66,11 +66,11 @@ Klaar Table and Klaar Board show the tasks of any base, so a base for a project 
 
 Plans change. Every task has a ⋯ menu: Today, Tomorrow, This week, Next week, This month, Next month or any date. A task in a journal note moves into that day's or week's note, with its subtasks, and Klaar creates the note if it isn't there yet. A task in a project note stays put and gets a `>` link instead.
 
-Back after a break? **Review overdue tasks** goes through what's overdue one task at a time, with a single key for each: T today, W this week, X next month, Space complete, S someday, C cancel. **Move open tasks to…** carries everything unfinished in an old note forward at once, and holding Alt (Option) while dragging a task onto the calendar moves it there instead of only rescheduling it. Learn more: [Review overdue tasks](https://i-am-fran.github.io/obsidian-klaar/docs.html#review-overdue).
+Back after a break? **Review overdue tasks** goes through what's overdue one task at a time, with a single key for each: T today, W this week, X next month, Space complete, S someday, C cancel. **Move open tasks to…** carries everything unfinished in an old note forward at once, and holding Alt (Option) while dragging a task onto the calendar moves it there instead of only rescheduling it. Learn more: [Review overdue tasks](https://klaar.iamfran.com/docs.html#review-overdue).
 
 <img src="assets/screenshots/review.webp" alt="The Review overdue window on task 5 of 11, Button component with all states, overdue since Wed 28 Oct, with keys to send it to Today, Tomorrow, This week, Next week, This month or Next month, or to complete, park, cancel or skip it">
 
-The documentation has [every feature, including the little ones](https://i-am-fran.github.io/obsidian-klaar/docs.html#all-features). Wondering why there are no recurring tasks, times of day or stats? The [frequent questions](https://i-am-fran.github.io/obsidian-klaar/docs.html#faq) explain.
+The documentation has [every feature, including the little ones](https://klaar.iamfran.com/docs.html#all-features). Wondering why there are no recurring tasks, times of day or stats? The [frequent questions](https://klaar.iamfran.com/docs.html#faq) explain.
 
 ## Installation
 
@@ -82,7 +82,7 @@ To install Klaar:
 2. Search for **Klaar**.
 3. Click **Install**, and then **Enable**.
 
-The calendar opens in the right sidebar. Click today to open today's note; Klaar asks before creating it. Then [write your first task](https://i-am-fran.github.io/obsidian-klaar/docs.html#first-task).
+The calendar opens in the right sidebar. Click today to open today's note; Klaar asks before creating it. Then [write your first task](https://klaar.iamfran.com/docs.html#first-task).
 
 Other ways to install:
 
@@ -91,7 +91,7 @@ Other ways to install:
 
 ## Settings
 
-In **Settings** → **Klaar** you choose the journal notes **Folder** (`Daily` by default), which period types you use, a template and a folder format for each kind of new note (`YYYY/MM/YYYY-MM-DD` and the like, or copied from Daily notes or Periodic Notes), the extra markers, your tags and colours, and how dates look. The documentation lists [every setting and its default](https://i-am-fran.github.io/obsidian-klaar/docs.html#settings).
+In **Settings** → **Klaar** you choose the journal notes **Folder** (`Daily` by default), which period types you use, a template and a folder format for each kind of new note (`YYYY/MM/YYYY-MM-DD` and the like, or copied from Daily notes or Periodic Notes), the extra markers, your tags and colours, and how dates look. The documentation lists [every setting and its default](https://klaar.iamfran.com/docs.html#settings).
 
 ## Themes
 
