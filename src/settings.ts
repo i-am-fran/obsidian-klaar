@@ -127,7 +127,7 @@ const NAME_LETTERS: Record<PeriodKind, string> = {
 };
 
 /** The docs section on format letters, linked under every Format field. */
-const FORMAT_HELP_URL = 'https://i-am-fran.github.io/obsidian-klaar/docs.html#note-formats';
+const FORMAT_HELP_URL = 'https://klaar.iamfran.com/docs.html#note-formats';
 
 /** Why a week format should use the week's year (`token`), from the week where it shows: YYYY puts week 1 of 2026 in 2025. */
 function weekYearHint(token: 'GGGG'): string {

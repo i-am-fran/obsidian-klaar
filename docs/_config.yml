@@ -13,8 +13,8 @@ github_url: "https://github.com/i-am-fran/obsidian-klaar"
 author_url: "https://iamfran.com"
 author_label: "iamfran.com"
 repository: "i-am-fran/obsidian-klaar"
-url: "https://i-am-fran.github.io"
-baseurl: "/obsidian-klaar"
+url: "https://klaar.iamfran.com"
+baseurl: ""
 logo: "/assets/klaar-logo.png"
 
 # GitHub Pages turns on the Primer theme by default, whose style.scss can
