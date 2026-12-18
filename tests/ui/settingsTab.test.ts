@@ -91,6 +91,18 @@ describe('Period types settings', () => {
 		settings.periods.day = false;
 		expect(value(pages[0]?.status)).toBeNull();
 	});
+
+	it('flags week and month formats, and a month format the weekly one already reads', () => {
+		const { pages, settings } = setup();
+		settings.noteFormats.week = 'GGGG/[W]WW-GGGG';
+		expect(value(pages[1]?.status)).toBeNull();
+		settings.noteFormats.week = 'gggg-[W]ww';
+		expect(value(pages[1]?.status)).toBe('warning');
+		settings.noteFormats.week = 'WW-GGGG';
+		settings.noteFormats.month = 'MM-YYYY';
+		expect(value(pages[1]?.status)).toBeNull();
+		expect(value(pages[2]?.status)).toBe('warning');
+	});
 });
 
 describe('Settings layout', () => {

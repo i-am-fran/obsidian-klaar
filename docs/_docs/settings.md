@@ -41,7 +41,7 @@ All of Klaar's settings are in **Settings** → **Klaar**:
 
 **Formats** (on each period type's page, under **Journal notes**) put new journal notes in subfolders, written like the format in Obsidian's Daily notes settings. `YYYY/MM/YYYY-MM-DD` puts today's note in `Daily/2026/12/2026-12-11.md`, and `YYYY/MM/GGGG-[W]WW` puts a week note in the month of its Monday. Folders can use any letters. Text in `[brackets]` is kept as written, so `[Weekly]/GGGG-[W]WW` gives week notes a folder of their own. Below the field, Klaar shows where today's note goes, or what's wrong with the format. Notes you already have stay where they are, and Klaar finds a journal note in any folder below the journal notes folder. [Write a note format](#note-formats) explains the letters.
 
-**File names.** Daily notes can be named any way you like, as long as the name has `YYYY`, `MM` and `DD`: `DD-MM-YYYY` names today's note `11-12-2026`, and `[Day ]DD.MM.YYYY` names it `Day 11.12.2026`. Links Klaar writes use the same name (`>[[11-12-2026]]`). Change the format later and Klaar still reads the notes and links you already have, named the old way, as the same days; it doesn't rename them. A name can't read as a different ISO date (so not `YYYY-DD-MM`), and can't hold `* " < > ? /` or start with a dot. Done dates stay as Klaar writes them, `(@done [[2026-12-11]])`. Week, month, quarter and year notes are always named the way Klaar writes them: `2026-W50`, `2026-12`, `2026-Q4`, `2026`.
+**File names.** Journal notes can be named any way you like, as long as the name has the letters that point to one period: `YYYY`, `MM` and `DD` for a day, `GGGG` and `WW` for a week, `YYYY` and `MM` for a month, `YYYY` and `Q` for a quarter, `YYYY` for a year. `DD-MM-YYYY` names today's note `11-12-2026`, and `[W]WW-GGGG` names this week's `W50-2026`. Links Klaar writes use the same names (`>[[11-12-2026]]`). Change a format later and Klaar still reads the notes and links you already have, named the old way, as the same periods; it doesn't rename them. A name can't read as a different ISO period (so not `YYYY-DD-MM`, or `GGGG-WW`, which reads as a month), can't fit two formats at once (a weekly `WW-GGGG` and a monthly `MM-YYYY` both give `12-2026`), and can't hold `* " < > ? /` or start with a dot. Done dates stay as Klaar writes them, `(@done [[2026-12-11]])`.
 
 If you use the core Daily notes plugin or Periodic Notes, **Use Daily notes settings** (or **Use Periodic Notes settings**) copies their folder, formats and templates in one go. If a copied format names notes in a way Klaar can't use, like Periodic Notes' `gggg-[W]ww` for weeks, Klaar says which one to change.
 
@@ -49,7 +49,7 @@ If you use the core Daily notes plugin or Periodic Notes, **Use Daily notes sett
 
 ### Write a note format {#note-formats}
 
-A format is made of letters that stand for parts of the date, the same ones Obsidian's Daily notes and Periodic Notes use. **Capitals matter**: a capital and a small letter are different letters, so `GGGG` and `gggg` don't give the same year, and `MM` is the month while `mm` is minutes. Folders can use every letter below; a daily file name only `YYYY`, `MM`, `DD` and `[text]`, as names like `Monday` would change with Obsidian's language.
+A format is made of letters that stand for parts of the date, the same ones Obsidian's Daily notes and Periodic Notes use. **Capitals matter**: a capital and a small letter are different letters, so `GGGG` and `gggg` don't give the same year, and `MM` is the month while `mm` is minutes. Folders can use every letter below; a file name only its period's letters (see above) and `[text]`, as names like `Monday` would change with Obsidian's language.
 
 | Letters | Gives | For 4 January 2027 |
 | --- | --- | --- |
@@ -68,8 +68,8 @@ A format is made of letters that stand for parts of the date, the same ones Obsi
 **Why three years?** Most of the time they agree. They differ around New Year, because weeks run across it:
 
 - `YYYY` is the year on the calendar. ISO week 1 of 2026 starts on Monday 29 December 2025, so `YYYY/GGGG-[W]WW` would put it in a `2025` folder. Use `GGGG` for a week's year; if a week format uses `YYYY`, Klaar says so.
-- `GGGG` and `WW` count weeks the ISO way: weeks start on Monday, and week 1 is the one with the year's first Thursday. This is how Klaar names week notes, and how most of Europe numbers weeks.
-- `gggg` and `ww` count weeks the way Obsidian's language does. In US English weeks start on Sunday and week 1 is the one with 1 January, so the week of Monday 4 January 2027 is `2027-W02`, where ISO says `2027-W01`. Periodic Notes uses `gggg-[W]ww` by default. Klaar can't name week notes that way: use `GGGG-[W]WW`.
+- `GGGG` and `WW` count weeks the ISO way: weeks start on Monday, and week 1 is the one with the year's first Thursday. This is how Klaar counts weeks, and how most of Europe numbers them.
+- `gggg` and `ww` count weeks the way Obsidian's language does. In US English weeks start on Sunday and week 1 is the one with 1 January, so the week of Monday 4 January 2027 is `2027-W02`, where ISO says `2027-W01`. Periodic Notes uses `gggg-[W]ww` by default. Klaar can't name week notes that way: use `GGGG-[W]WW`, or `GGGG` and `WW` in any order.
 
 `YYYY` is still right in a folder for a month or quarter: `YYYY/MM/GGGG-[W]WW` puts a week in the folder of the month its Monday is in.
 
@@ -82,7 +82,9 @@ Some formats to start from:
 | Daily | `YYYY/MM/YYYY-MM-DD` | `2026/12/2026-12-13.md` |
 | Daily, day first | `YYYY/MM/DD-MM-YYYY` | `2026/12/13-12-2026.md` |
 | Weekly | `GGGG/GGGG-[W]WW` | `2026/2026-W50.md` |
+| Weekly, week first | `GGGG/[W]WW-GGGG` | `2026/W50-2026.md` |
 | Monthly | `YYYY/YYYY-MM` | `2026/2026-12.md` |
+| Monthly, month first | `YYYY/MM-YYYY` | `2026/12-2026.md` |
 | Quarterly | `YYYY/YYYY-[Q]Q` | `2026/2026-Q4.md` |
 | Yearly | `YYYY` | `2026.md` |
 

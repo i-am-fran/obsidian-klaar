@@ -20,7 +20,7 @@ import {
 	type NoteFormats,
 } from './core/periodPaths';
 import { parsePeriodKey, periodOf, type EnabledPeriods, type PeriodKind } from './core/periods';
-import { formatDate, notePathFor, readNoteSources } from './obsidian/periodNotes';
+import { notePathFor, readNoteSources } from './obsidian/periodNotes';
 import { confirm } from './ui/confirmModal';
 import type { DateLabelStyle } from './core/dateLabels';
 import { DEFAULT_TAG_RULES, ROLE_LABELS, canMarkInProgress, type TagRole, type TagRule } from './core/tagRules';
@@ -108,6 +108,24 @@ const MARKER_ALIASES = ['status', 'checkbox', 'task marker'];
 
 const FEEDBACK_URL = `mailto:iamfranrealm@icloud.com?subject=${encodeURIComponent('Klaar feedback')}`;
 const COFFEE_URL = 'https://www.buymeacoffee.com/iamfran';
+/** A format per period type, shown as an example under its field. */
+const FORMAT_EXAMPLES: Record<PeriodKind, string> = {
+	day: 'YYYY/MM/DD-MM-YYYY',
+	week: 'GGGG/[W]WW-GGGG',
+	month: 'YYYY/MM-YYYY',
+	quarter: 'YYYY/[Q]Q-YYYY',
+	year: '[Year ]YYYY',
+};
+
+/** The letters a period type's file name needs, as the field's description says them. */
+const NAME_LETTERS: Record<PeriodKind, string> = {
+	day: 'YYYY, MM and DD',
+	week: 'GGGG and WW',
+	month: 'YYYY and MM',
+	quarter: 'YYYY and Q',
+	year: 'YYYY',
+};
+
 /** The docs section on format letters, linked under every Format field. */
 const FORMAT_HELP_URL = 'https://i-am-fran.github.io/obsidian-klaar/docs.html#note-formats';
 
@@ -267,7 +285,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 			type: 'page',
 			name,
 			displayValue: () => (on() ? 'On' : 'Off'),
-			status: () => (on() && formatProblem(kind, settings.noteFormats[kind], formatDate) ? 'warning' : null),
+			status: () => (on() && formatProblem(kind, settings.noteFormats[kind], settings.noteFormats) ? 'warning' : null),
 			items: [
 				{
 					type: 'group',
@@ -297,13 +315,11 @@ export class KlaarSettingTab extends PluginSettingTab {
 			const token = kind === 'week' ? weekYearToken(fmt) : null;
 			// The suggestion already explains a wrong year, so only problems it doesn't solve are shown.
 			const withToken = token ? fmt.replace(/(\[[^\]]*\])|Y+/g, (m, kept: string | undefined) => kept ?? token) : fmt;
-			const problem = formatProblem(kind, withToken, formatDate);
+			const problem = formatProblem(kind, withToken, settings.noteFormats);
 			const today = periodOf(kind, todayIso()).key;
 			const desc = createFragment((f) => {
 				f.appendText(
-					kind === 'day'
-						? 'Folders and file name for new notes, like YYYY/MM/DD-MM-YYYY. The file name needs YYYY, MM and DD; folders can use any format letters. Text in [brackets] is kept as written.'
-						: `Folders for new notes, like YYYY/${DEFAULT_NOTE_FORMATS[kind]}. Text in [brackets] is kept as written; the file name is always the ${KIND_NAMES[kind].toLowerCase().replace(/ly$/, '')} as Klaar writes it, like ${today}.`,
+					`Folders and file name for new notes, like ${FORMAT_EXAMPLES[kind]}. The file name needs ${NAME_LETTERS[kind]}; folders can use any format letters. Text in [brackets] is kept as written.`,
 				);
 				f.appendText(' ');
 				f.createEl('a', { text: 'How formats work', href: FORMAT_HELP_URL });
@@ -366,7 +382,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 		this.update();
 
 		const problems = kinds.flatMap((kind) => {
-			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
+			const problem = formatProblem(kind, settings.noteFormats[kind], settings.noteFormats);
 			return problem ? [`${KIND_NAMES[kind]}: ${problem}`] : [];
 		});
 		new Notice(

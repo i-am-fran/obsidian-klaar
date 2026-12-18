@@ -14,15 +14,6 @@ export const DEFAULT_NOTE_FORMATS: NoteFormats = {
 	year: 'YYYY',
 };
 
-/** Periods to check a format against: year ends, and weeks where locale weeks drift from ISO weeks. */
-const SAMPLES: Record<PeriodKind, string[]> = {
-	day: ['2026-01-01', '2026-12-31'],
-	week: ['2026-W01', '2026-W50', '2027-W01', '2026-W53', '2027-W52'],
-	month: ['2026-01', '2026-12'],
-	quarter: ['2026-Q1', '2026-Q4'],
-	year: ['2026', '2027'],
-};
-
 /** The folder setting as a vault path: no surrounding spaces or leading/trailing slashes ('' is the vault root). */
 export function cleanFolder(folder: string): string {
 	return folder.trim().replace(/^\/+|\/+$/g, '');
@@ -55,9 +46,9 @@ function formatParts(key: string, fmt: string, format: DateFormatter): { dirs: s
 }
 
 /**
- * How notes are named. Klaar works with period keys (`2026-12-18`, `2026-W51`) and names notes by them, except daily
- * notes, which follow the file name part of the daily format: with `DD-MM-YYYY`, the note for `2026-12-18` is
- * `18-12-2026`. Links in tasks use the same names as the notes.
+ * How notes are named. Klaar works with period keys (`2026-12-18`, `2026-W51`) and names each note by the file name
+ * part of its kind's format: with `DD-MM-YYYY`, the note for `2026-12-18` is `18-12-2026`. Links in tasks use the same
+ * names as the notes.
  */
 export interface PeriodNames {
 	/** The note name for a period key. */
@@ -66,14 +57,35 @@ export interface PeriodNames {
 	keyOf(name: string): string | null;
 }
 
-/** Notes named by their period key: the default daily format, and how Klaar read and wrote names before day formats. */
+/** Notes named by their period key: the default formats, and how Klaar read and wrote names before name formats. */
 export const ISO_NAMES: PeriodNames = {
 	nameOf: (key) => key,
 	keyOf: (name) => (parsePeriodKey(name) ? name : null),
 };
 
-/** One piece of a daily file name pattern: a date part, or text kept as written. */
-type DayPart = { token: 'YYYY' | 'MM' | 'DD' } | { text: string };
+/** A format letter group a file name can use. */
+type NameToken = 'YYYY' | 'GGGG' | 'MM' | 'DD' | 'WW' | 'Q';
+
+/** One piece of a file name pattern: a part of the period, or text kept as written. */
+type NamePart = { token: NameToken } | { text: string };
+
+/** The letters each kind's file name needs, once each: the ones that point to one period, in ISO terms. */
+const NAME_TOKENS: Record<PeriodKind, NameToken[]> = {
+	day: ['YYYY', 'MM', 'DD'],
+	week: ['GGGG', 'WW'],
+	month: ['YYYY', 'MM'],
+	quarter: ['YYYY', 'Q'],
+	year: ['YYYY'],
+};
+
+/** The order kinds are read in: when two formats would read the same name, the earlier kind keeps it. */
+const KIND_ORDER: PeriodKind[] = ['day', 'week', 'month', 'quarter', 'year'];
+
+/** What a kind is called in messages about its format. */
+const KIND_FORMAT: Record<PeriodKind, string> = { day: 'daily', week: 'weekly', month: 'monthly', quarter: 'quarterly', year: 'yearly' };
+
+/** A key per kind whose parts all differ, so a name that swaps them shows it. */
+const SAMPLE_KEYS: Record<PeriodKind, string> = { day: '2026-03-04', week: '2026-W03', month: '2026-03', quarter: '2026-Q3', year: '2026' };
 
 /** Characters that would break a `[[link]]` to the note. */
 const LINK_BREAKERS = /[#|^:\\[\]]/;
@@ -87,56 +99,142 @@ function nameStart(fmt: string): number {
 	return start;
 }
 
-/** A day's note name from the parts of the daily format. */
-function dayName(parts: DayPart[], key: string): string {
-	const values = { YYYY: key.slice(0, 4), MM: key.slice(5, 7), DD: key.slice(8, 10) };
-	return parts.map((p) => ('text' in p ? p.text : values[p.token])).join('');
+/** `YYYY, MM and DD` from a list of tokens. */
+function listOf(tokens: string[]): string {
+	return tokens.length < 2 ? (tokens[0] ?? '') : `${tokens.slice(0, -1).join(', ')} and ${tokens[tokens.length - 1]}`;
+}
+
+/** The value of each token for a period key. */
+function tokenValues(key: string): Partial<Record<NameToken, string>> {
+	const period = parsePeriodKey(key);
+	switch (period?.kind) {
+		case 'day':
+			return { YYYY: key.slice(0, 4), MM: key.slice(5, 7), DD: key.slice(8, 10) };
+		case 'week':
+			return { GGGG: key.slice(0, 4), WW: key.slice(6, 8) };
+		case 'month':
+			return { YYYY: key.slice(0, 4), MM: key.slice(5, 7) };
+		case 'quarter':
+			return { YYYY: key.slice(0, 4), Q: key.slice(6) };
+		case 'year':
+			return { YYYY: key };
+		default:
+			return {};
+	}
+}
+
+/** A period's note name from the parts of its kind's format. */
+function nameFrom(parts: NamePart[], key: string): string {
+	const values = tokenValues(key);
+	return parts.map((p) => ('text' in p ? p.text : (values[p.token] ?? ''))).join('');
+}
+
+/** The period key from a name's matched parts. */
+function keyFrom(kind: PeriodKind, g: Record<string, string | undefined>): string {
+	switch (kind) {
+		case 'day':
+			return `${g.YYYY}-${g.MM}-${g.DD}`;
+		case 'week':
+			return `${g.GGGG}-W${g.WW}`;
+		case 'month':
+			return `${g.YYYY}-${g.MM}`;
+		case 'quarter':
+			return `${g.YYYY}-Q${g.Q}`;
+		case 'year':
+			return `${g.YYYY}`;
+	}
 }
 
 /**
- * The daily format's file name part split into date parts and text, or why it can't name days: it needs YYYY, MM and
- * DD once each, other text only as separators or in [brackets], nothing a link or a file name can't hold, and no name
- * that reads as another ISO date.
+ * The file name part of `fmt` split into period parts and text, or why it can't name `kind` notes: it needs its
+ * kind's letters once each, other text only as separators or in [brackets], nothing a link or a file name can't hold,
+ * and no name that reads as another ISO period.
  */
-function dayParts(fmt: string): DayPart[] | string {
-	const name = fmt.slice(nameStart(fmt));
-	const parts: DayPart[] = [];
-	for (const m of name.matchAll(/\[([^\]]*)\]|YYYY|MM|DD|./gu)) {
+function nameParts(kind: PeriodKind, fmt: string): NamePart[] | string {
+	const allowed = NAME_TOKENS[kind];
+	const parts: NamePart[] = [];
+	// A run of one letter is one token, so MMMM (a month's name) isn't read as MM twice.
+	for (const m of fmt.slice(nameStart(fmt)).matchAll(/\[([^\]]*)\]|(\p{L})\2*|./gu)) {
 		const piece = m[0];
-		if (piece === 'YYYY' || piece === 'MM' || piece === 'DD') parts.push({ token: piece });
+		if ((allowed as string[]).includes(piece)) parts.push({ token: piece as NameToken });
 		else if (m[1] !== undefined) parts.push({ text: m[1] });
-		else if (/\p{L}/u.test(piece)) return 'The file name can only use YYYY, MM and DD. Put other text in [brackets].';
+		else if (/\p{L}/u.test(piece)) return `The file name can only use ${listOf(allowed)}. Put other text in [brackets].`;
 		else parts.push({ text: piece });
 	}
-	const count = (token: string) => parts.filter((p) => 'token' in p && p.token === token).length;
-	if (count('YYYY') !== 1 || count('MM') !== 1 || count('DD') !== 1) return 'The file name needs YYYY, MM and DD, once each.';
+	const count = (token: NameToken) => parts.filter((p) => 'token' in p && p.token === token).length;
+	if (allowed.some((t) => count(t) !== 1))
+		return allowed.length === 1 ? `The file name needs ${allowed[0]}.` : `The file name needs ${listOf(allowed)}, once each.`;
 	const texts = parts.flatMap((p) => ('text' in p ? [p.text] : []));
 	if (texts.some((t) => LINK_BREAKERS.test(t))) return "The file name can't contain #, |, ^, : or \\.";
-	const sample = dayName(parts, '2026-03-04');
+	const key = SAMPLE_KEYS[kind];
+	const sample = nameFrom(parts, key);
 	if (texts.some((t) => FILE_BREAKERS.test(t)) || sample.startsWith('.'))
 		return `The file name can't contain * " < > ? / or start with a dot.`;
-	// Notes and links named the ISO way still count, so a name that reads as another ISO date would move them.
-	if (sample !== '2026-03-04' && parsePeriodKey(sample)) {
-		return `Names like ${sample} would read as another day. Put the month before the day, or the year last.`;
+	// Notes and links named the ISO way still count, so a name that reads as another ISO period would move them.
+	if (sample !== key && parsePeriodKey(sample)) {
+		return kind === 'day'
+			? `Names like ${sample} would read as another day. Put the month before the day, or the year last.`
+			: `Names like ${sample} would read as another period. Change the order or add text in [brackets].`;
 	}
 	return parts;
 }
 
-/** Note names for these formats: days by the daily format's file name part, every other period by its key. */
-export function periodNames(formats: NoteFormats): PeriodNames {
-	const parts = dayParts(formatOf(formats, 'day'));
-	if (typeof parts === 'string') return ISO_NAMES;
+/** A pattern that reads a name in these parts back, its parts in named groups. */
+function namePattern(parts: NamePart[]): RegExp {
 	const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	const pattern = new RegExp(
-		`^${parts.map((p) => ('text' in p ? escape(p.text) : `(?<${p.token[0]}>\\d{${p.token.length}})`)).join('')}$`,
-		'i',
-	);
-	const nameOf = (key: string): string => (parsePeriodKey(key)?.kind === 'day' ? dayName(parts, key) : key);
+	const digits: Record<NameToken, string> = { YYYY: '\\d{4}', GGGG: '\\d{4}', MM: '\\d{2}', DD: '\\d{2}', WW: '\\d{2}', Q: '[1-4]' };
+	return new RegExp(`^${parts.map((p) => ('text' in p ? escape(p.text) : `(?<${p.token}>${digits[p.token]})`)).join('')}$`, 'i');
+}
+
+/** A kind whose names are read with a pattern. */
+interface NameRule {
+	kind: PeriodKind;
+	parts: NamePart[];
+	pattern: RegExp;
+}
+
+/**
+ * Each kind's name rule, or why its format can't name notes (that kind then keeps its keys). A format whose names
+ * an earlier kind would also read loses to that kind, so every name stands for one period.
+ */
+function nameRules(formats: NoteFormats): Record<PeriodKind, NameRule | string> {
+	const rules = {} as Record<PeriodKind, NameRule | string>;
+	const kept: NameRule[] = [];
+	for (const kind of KIND_ORDER) {
+		const parts = nameParts(kind, formatOf(formats, kind));
+		if (typeof parts === 'string') {
+			rules[kind] = parts;
+			continue;
+		}
+		const rule = { kind, parts, pattern: namePattern(parts) };
+		const sample = nameFrom(parts, SAMPLE_KEYS[kind]);
+		const other = kept.find((k) => k.pattern.test(sample) || rule.pattern.test(nameFrom(k.parts, SAMPLE_KEYS[k.kind])));
+		if (other) {
+			rules[kind] = `Names like ${sample} would also fit the ${KIND_FORMAT[other.kind]} format. Add text in [brackets] to tell them apart.`;
+			continue;
+		}
+		rules[kind] = rule;
+		kept.push(rule);
+	}
+	return rules;
+}
+
+/** Note names for these formats: each kind by the file name part of its format, or by its key when that can't work. */
+export function periodNames(formats: NoteFormats): PeriodNames {
+	const rules = Object.values(nameRules(formats)).filter((r): r is NameRule => typeof r !== 'string');
+	const nameOf = (key: string): string => {
+		const kind = parsePeriodKey(key)?.kind;
+		const rule = rules.find((r) => r.kind === kind);
+		return rule ? nameFrom(rule.parts, key) : key;
+	};
 	const keyOf = (name: string): string | null => {
-		const g = pattern.exec(name)?.groups;
-		const key = g ? `${g.Y}-${g.M}-${g.D}` : null;
-		// A name in the format wins; otherwise an ISO key still counts, so notes and links made before the format changed do.
-		if (key !== null && parsePeriodKey(key)?.kind === 'day') return key;
+		for (const rule of rules) {
+			const g = rule.pattern.exec(name)?.groups;
+			if (!g) continue;
+			const key = keyFrom(rule.kind, g);
+			if (parsePeriodKey(key)?.kind === rule.kind) return key;
+		}
+		// An ISO key still counts, so notes and links made before the format changed do.
 		return ISO_NAMES.keyOf(name);
 	};
 	return { nameOf, keyOf };
@@ -144,7 +242,7 @@ export function periodNames(formats: NoteFormats): PeriodNames {
 
 /**
  * Vault path of the note for a period key: `folder`, the folders its kind's format names (formatted on the period's
- * first day, so a week by its Monday), then the note's name from `names`: the key, or for a day its formatted name.
+ * first day, so a week by its Monday), then the note's name from `names`.
  */
 export function periodNotePath(
 	folder: string,
@@ -167,20 +265,12 @@ export function periodKeyForPath(path: string, folder: string, names: PeriodName
 }
 
 /**
- * Why `fmt` can't name `kind` notes, or null when it can. A day's file name needs YYYY, MM and DD (see `dayParts`);
- * weeks, months, quarters and years must be named by their key, so `gggg-[W]ww` and `YYYY-[W]WW` don't work for weeks.
+ * Why `fmt` can't name `kind` notes, or null when it can: the file name needs its kind's letters (YYYY, MM and DD for
+ * a day, GGGG and WW for a week...), and its names can't be ones an earlier kind in `formats` already reads.
  */
-export function formatProblem(kind: PeriodKind, fmt: string, format: DateFormatter): string | null {
-	const used = fmt.trim() || DEFAULT_NOTE_FORMATS[kind];
-	if (kind === 'day') {
-		const parts = dayParts(used);
-		return typeof parts === 'string' ? parts : null;
-	}
-	for (const key of SAMPLES[kind]) {
-		const name = formatParts(key, used, format)?.name ?? '';
-		if (name !== key) return `The file name must look like ${key}, not ${name || 'nothing'}.`;
-	}
-	return null;
+export function formatProblem(kind: PeriodKind, fmt: string, formats: NoteFormats = DEFAULT_NOTE_FORMATS): string | null {
+	const rule = nameRules({ ...formats, [kind]: fmt })[kind];
+	return typeof rule === 'string' ? rule : null;
 }
 
 /**

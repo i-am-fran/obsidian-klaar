@@ -24,15 +24,15 @@ export const formatDate: DateFormatter = (date, format) => {
 	return typedMoment(date).format(format);
 };
 
-let cachedNames: { day: string; names: PeriodNames } | null = null;
+let cachedNames: { formats: string; names: PeriodNames } | null = null;
 
 /**
- * How period notes and the links to them are named: daily notes by the file name part of the daily format (with
- * `DD-MM-YYYY`, `18-12-2026`), every other note by its key. A daily format with a problem stays on keys.
+ * How period notes and the links to them are named: each by the file name part of its type's format (with
+ * `DD-MM-YYYY`, `18-12-2026`). A format with a problem stays on keys (`2026-W51`).
  */
 export function namesOf(settings: Pick<KlaarSettings, 'noteFormats'>): PeriodNames {
-	const day = settings.noteFormats.day;
-	if (cachedNames?.day !== day) cachedNames = { day, names: periodNames(settings.noteFormats) };
+	const formats = JSON.stringify(settings.noteFormats);
+	if (cachedNames?.formats !== formats) cachedNames = { formats, names: periodNames(settings.noteFormats) };
 	return cachedNames.names;
 }
 
