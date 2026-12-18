@@ -18,8 +18,8 @@ describe('fillTemplate', () => {
 	});
 
 	it('fills title with the note name when the note is named by its format', () => {
-		// With week names from the format, the ISO week 2027-W01 is the note 2027-W02.
-		expect(fillTemplate('# {{title}}', period('2027-W01'), now, format, '2027-W02')).toBe('# 2027-W02');
+		// With daily notes named DD-MM-YYYY, 18 December 2026 is the note 18-12-2026.
+		expect(fillTemplate('# {{title}}', period('2026-12-18'), now, format, '18-12-2026')).toBe('# 18-12-2026');
 	});
 
 	it('fills date with the first day of the period', () => {

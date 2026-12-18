@@ -4,7 +4,7 @@ import { todayIso } from '../core/dates';
 import { namesOf } from '../obsidian/periodNotes';
 import type { KlaarSettings } from '../settings';
 
-type ScheduleSettings = Pick<KlaarSettings, 'periods' | 'noteFormats' | 'weekNamesFromFormat'>;
+type ScheduleSettings = Pick<KlaarSettings, 'periods' | 'noteFormats'>;
 
 class ScheduleModal extends SuggestModal<DateOption> {
 	constructor(
@@ -31,8 +31,8 @@ class ScheduleModal extends SuggestModal<DateOption> {
 }
 
 /**
- * Asks for a date or period of an enabled kind and calls `onPick` with its key. A typed week name reads like the
- * week's note, so with week names from the format `2027-W02` is the week that note is for.
+ * Asks for a date or period of an enabled kind and calls `onPick` with its key. A typed day reads like the day's note,
+ * so with daily notes named `DD-MM-YYYY`, `18-12-2026` is 18 December 2026.
  */
 export function openScheduleModal(app: App, settings: ScheduleSettings, onPick: (key: string) => void): void {
 	new ScheduleModal(app, settings, onPick).open();

@@ -78,9 +78,9 @@ export function matchDateOptions(
 		else if (label.includes(q)) substring.push(option);
 	}
 
-	// A typed key or note name: with week names from the format, `2027-W02` is the note for ISO week 2027-W01.
-	const typed = query.trim().toUpperCase();
-	const exact = parsePeriodKey(names.keyOf(typed) ?? '');
-	const exactOptions = exact && enabled[exact.kind] ? [{ label: typed, key: exact.key }] : [];
+	// A typed key or note name: with daily notes named DD-MM-YYYY, `18-12-2026` is the note for 2026-12-18.
+	const typed = query.trim();
+	const exact = parsePeriodKey(names.keyOf(typed) ?? names.keyOf(typed.toUpperCase()) ?? '');
+	const exactOptions = exact && enabled[exact.kind] ? [{ label: names.nameOf(exact.key), key: exact.key }] : [];
 	return [...exactOptions, ...wordPrefix, ...substring];
 }

@@ -66,32 +66,31 @@ describe('findPeriodNote', () => {
 	});
 });
 
-describe('week notes named by a format like Periodic Notes', () => {
-	const weeks = settings({ noteFormats: { ...DEFAULT_SETTINGS.noteFormats, week: 'gggg-[W]ww' }, weekNamesFromFormat: true });
+describe('daily notes named by their format', () => {
+	const dmy = settings({ noteFormats: { ...DEFAULT_SETTINGS.noteFormats, day: 'YYYY/MM/DD-MM-YYYY' } });
 	it('finds the note by its formatted name', () => {
-		const { app } = fakeApp(['_Today/2027-W02.md']);
-		expect(findPeriodNote(app, weeks, '2027-W01')?.path).toBe('_Today/2027-W02.md');
+		const { app } = fakeApp(['_Today/2026/12/18-12-2026.md']);
+		expect(findPeriodNote(app, dmy, '2026-12-18')?.path).toBe('_Today/2026/12/18-12-2026.md');
 	});
-	it('reads the period from the formatted name', () => {
-		expect(periodOfFile({ path: '_Today/2027-W02.md' } as never, weeks)?.key).toBe('2027-W01');
+	it('finds a note made before the format changed, by its key', () => {
+		const { app } = fakeApp(['_Today/2026-12-18.md']);
+		expect(findPeriodNote(app, dmy, '2026-12-18')?.path).toBe('_Today/2026-12-18.md');
+	});
+	it('reads the period from the formatted name and from the key', () => {
+		expect(periodOfFile({ path: '_Today/2026/12/18-12-2026.md' } as never, dmy)?.key).toBe('2026-12-18');
+		expect(periodOfFile({ path: '_Today/2026-12-18.md' } as never, dmy)?.key).toBe('2026-12-18');
 	});
 	it('creates a new note under its formatted name', async () => {
 		const { app } = fakeApp([]);
-		expect((await ensurePeriodNote(app, weeks, '2027-W01')).path).toBe('_Today/2027-W02.md');
+		expect((await ensurePeriodNote(app, dmy, '2026-12-18')).path).toBe('_Today/2026/12/18-12-2026.md');
 	});
-});
-
-describe('week notes while naming by format is off', () => {
-	const weeks = settings({ noteFormats: { ...DEFAULT_SETTINGS.noteFormats, week: 'gggg-[W]ww' } });
-	it('is off by default, so notes Klaar already made keep their ISO names', () => {
-		expect(DEFAULT_SETTINGS.weekNamesFromFormat).toBe(false);
-		const { app } = fakeApp(['_Today/2027-W01.md']);
-		expect(findPeriodNote(app, weeks, '2027-W01')?.path).toBe('_Today/2027-W01.md');
+	it("keeps ISO names for a daily format that can't name days", () => {
+		const bad = settings({ noteFormats: { ...DEFAULT_SETTINGS.noteFormats, day: 'DD-MM' } });
+		expect(namesOf(bad).nameOf('2026-12-18')).toBe('2026-12-18');
+	});
+	it('names weeks by ISO week whatever the week format', () => {
+		const weeks = settings({ noteFormats: { ...DEFAULT_SETTINGS.noteFormats, week: 'gggg-[W]ww' } });
 		expect(namesOf(weeks).nameOf('2027-W01')).toBe('2027-W01');
-	});
-	it('stays on ISO names for a format that would give two weeks the same name', () => {
-		const clash = settings({ noteFormats: { ...DEFAULT_SETTINGS.noteFormats, week: 'YYYY-[W]WW' }, weekNamesFromFormat: true });
-		expect(namesOf(clash).nameOf('2020-W01')).toBe('2020-W01');
 	});
 });
 

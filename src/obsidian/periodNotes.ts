@@ -2,12 +2,9 @@ import { type App, Notice, type TFile, moment, type PaneType } from 'obsidian';
 import { fillTemplate, type DateFormatter } from '../core/noteTemplate';
 import {
 	DEFAULT_NOTE_FORMATS,
-	ISO_NAMES,
-	formatProblem,
 	periodKeyForPath,
 	periodNames,
 	periodNotePath,
-	type NoteFormats,
 	type NoteSource,
 	type PeriodNames,
 } from '../core/periodPaths';
@@ -27,30 +24,16 @@ export const formatDate: DateFormatter = (date, format) => {
 	return typedMoment(date).format(format);
 };
 
-let cachedNames: { week: string; names: PeriodNames } | null = null;
+let cachedNames: { day: string; names: PeriodNames } | null = null;
 
 /**
- * How period notes and the links to them are named: by key, or with "Name week notes by this format" on, week notes
- * by the week format like Periodic Notes. A week format with a problem (like two weeks sharing a name) stays on keys.
+ * How period notes and the links to them are named: daily notes by the file name part of the daily format (with
+ * `DD-MM-YYYY`, `18-12-2026`), every other note by its key. A daily format with a problem stays on keys.
  */
-export function namesOf(settings: Pick<KlaarSettings, 'noteFormats' | 'weekNamesFromFormat'>): PeriodNames {
-	const week = settings.noteFormats.week;
-	if (!settings.weekNamesFromFormat) return ISO_NAMES;
-	if (cachedNames?.week !== week) {
-		const usable = formatProblem('week', week, formatDate) === null;
-		cachedNames = { week, names: usable ? periodNames(settings.noteFormats, formatDate) : ISO_NAMES };
-	}
+export function namesOf(settings: Pick<KlaarSettings, 'noteFormats'>): PeriodNames {
+	const day = settings.noteFormats.day;
+	if (cachedNames?.day !== day) cachedNames = { day, names: periodNames(settings.noteFormats) };
 	return cachedNames.names;
-}
-
-/** Which names `namesOf` gives, as text: the week format when week notes are named by it, '' for keys. */
-export function namesId(settings: Pick<KlaarSettings, 'noteFormats' | 'weekNamesFromFormat'>): string {
-	return namesOf(settings) === ISO_NAMES ? '' : settings.noteFormats.week;
-}
-
-/** The names a `namesId` stands for. */
-export function namesForId(id: string, formats: NoteFormats): PeriodNames {
-	return id === '' ? ISO_NAMES : namesOf({ noteFormats: { ...formats, week: id }, weekNamesFromFormat: true });
 }
 
 /** Where the note for `key` goes: the journal folder, then its kind's note format. */
@@ -66,18 +49,21 @@ export function findPeriodNote(app: App, settings: KlaarSettings, key: string): 
 	const atPath = app.vault.getFileByPath(notePathFor(settings, key));
 	if (atPath) return atPath;
 	const names = namesOf(settings);
-	const named = app.metadataCache.getFirstLinkpathDest(names.nameOf(key), '');
-	if (!named) return null;
-	if (periodKeyForPath(named.path, settings.periodFolder, names) === key) return named;
+	// By its name, or by its key for a daily note made before the daily format changed.
+	let found = false;
+	for (const name of new Set([names.nameOf(key), key])) {
+		const named = app.metadataCache.getFirstLinkpathDest(name, '');
+		if (!named) continue;
+		found = true;
+		if (periodKeyForPath(named.path, settings.periodFolder, names) === key) return named;
+	}
+	if (!found) return null;
 	// A namesake outside the journal folder won the link; look through the vault for the one inside it (rare).
 	return app.vault.getMarkdownFiles().find((f) => periodKeyForPath(f.path, settings.periodFolder, names) === key) ?? null;
 }
 
 /** The period a file represents, or null if it is not a period note in the journal folder. */
-export function periodOfFile(
-	file: TFile,
-	settings: Pick<KlaarSettings, 'periodFolder' | 'noteFormats' | 'weekNamesFromFormat'>,
-): Period | null {
+export function periodOfFile(file: TFile, settings: Pick<KlaarSettings, 'periodFolder' | 'noteFormats'>): Period | null {
 	const key = periodKeyForPath(file.path, settings.periodFolder, namesOf(settings));
 	return key ? parsePeriodKey(key) : null;
 }

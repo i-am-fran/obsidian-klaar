@@ -1,6 +1,6 @@
 import { addDays, type IsoDate } from './dates';
-import { ISO_NAMES, isWeekName, type PeriodNames } from './periodPaths';
-import { isoWeek, parsePeriodKey, periodOf } from './periods';
+import { ISO_NAMES, type PeriodNames } from './periodPaths';
+import { isoWeek, parsePeriodKey } from './periods';
 
 export type DateLabelStyle = 'friendly' | 'key';
 export type Timing = 'overdue' | 'current' | 'none';
@@ -27,9 +27,8 @@ export function scheduleLabel(key: string, today: IsoDate, style: DateLabelStyle
 			return format(key, { weekday: 'short', day: 'numeric', month: 'short', ...year }, locale);
 		}
 		case 'week': {
-			// Numbered like the week's note: by ISO week, or by the week format when week notes are named by it.
-			const { year, week } = weekNumber(key, names);
-			return year === weekNumber(periodOf('week', today).key, names).year ? `Week ${week}` : `Week ${week}, ${year}`;
+			const { year, week } = isoWeek(period.start);
+			return year === isoWeek(today).year ? `Week ${week}` : `Week ${week}, ${year}`;
 		}
 		case 'month':
 			return format(period.start, { month: 'short', year: 'numeric' }, locale);
@@ -52,11 +51,4 @@ export function scheduleTiming(key: string, today: IsoDate, open: boolean): Timi
 export function doneLabel(date: IsoDate, today: IsoDate, locale?: string): string {
 	const year = date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' as const };
 	return format(date, { day: 'numeric', month: 'short', ...year }, locale);
-}
-
-/** The year and number of a week as its note name gives them (`2027-W02`), or by ISO week for any other name. */
-function weekNumber(key: string, names: PeriodNames): { year: number; week: number } {
-	const name = names.nameOf(key);
-	if (isWeekName(name)) return { year: Number(name.slice(0, 4)), week: Number(name.slice(6)) };
-	return isoWeek(parsePeriodKey(key)?.start ?? key);
 }

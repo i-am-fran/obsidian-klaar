@@ -9,7 +9,7 @@ const PLACEHOLDER = /\{\{\s*(\w+)\s*(?::([^}]*))?\}\}/g;
 
 /**
  * A new period note's text from a template, with core Templates' placeholders filled in: `{{title}}` is the note's
- * name (the period key, unless week notes are named by their format), `{{date}}` its first day (`YYYY-MM-DD` unless `{{date:FORMAT}}`), `{{time}}` now (`HH:mm` unless
+ * name (the period key, or for a day the name its format gives it), `{{date}}` its first day (`YYYY-MM-DD` unless `{{date:FORMAT}}`), `{{time}}` now (`HH:mm` unless
  * `{{time:FORMAT}}`). Anything else, Templater code included, is left as written.
  */
 export function fillTemplate(template: string, period: Period, now: Date, format: DateFormatter, title = period.key): string {

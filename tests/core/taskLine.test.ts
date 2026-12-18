@@ -1,5 +1,4 @@
-import { moment } from 'obsidian';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { DEFAULT_NOTE_FORMATS, periodNames } from '../../src/core/periodPaths';
 import {
 	ALL_MARKERS,
@@ -21,7 +20,6 @@ import {
 	setInProgressMarker,
 	setOpenMarker,
 	setSchedule,
-	renameScheduleLinks,
 	taskMarker,
 	toggleCancelled,
 	toggleIdea,
@@ -30,55 +28,30 @@ import {
 	toggleSomeday,
 } from '../../src/core/taskLine';
 
-vi.mock('obsidian', async () => ({ moment: (await import('moment')).default }));
+/** Daily notes named `DD-MM-YYYY`: 18 December 2026 is `18-12-2026`. */
+const dmy = periodNames({ ...DEFAULT_NOTE_FORMATS, day: 'DD-MM-YYYY' });
 
-/** Week notes named like Periodic Notes' default, `gggg-[W]ww`: ISO 2027-W01 is `2027-W02` in moment's `en` locale. */
-const localeWeeks = periodNames({ ...DEFAULT_NOTE_FORMATS, week: 'gggg-[W]ww' }, (d, f) => moment(d).format(f));
-
-describe('addTag with a week name that is not an ISO week', () => {
+describe('addTag with a day named by its format', () => {
 	test('puts the tag before the link', () => {
-		// In US English, ISO 2028-W52 is named 2028-W53, which isn't an ISO week.
-		expect(addTag('- [ ] x >[[2028-W53]]', 'high')).toBe('- [ ] x #high >[[2028-W53]]');
+		expect(addTag('- [ ] x >[[18-12-2026]]', 'high')).toBe('- [ ] x #high >[[18-12-2026]]');
+	});
+	test('adds the tag at the end after a link that is not a date', () => {
+		expect(addTag('- [ ] Prep >[[Meeting notes]]', 'high')).toBe('- [ ] Prep >[[Meeting notes]] #high');
 	});
 });
 
-describe('renameScheduleLinks', () => {
-	const iso = periodNames(DEFAULT_NOTE_FORMATS, (d, f) => moment(d).format(f));
-	test('rewrites week links in tasks so they keep their week when week names change', () => {
-		const text = ['- [ ] Plan >[[2027-W01]]', '  - [x] Sub >[[2027-W05]] (@done [[2027-01-30]])', '- [ ] Day >[[2027-01-04]]'].join('\n');
-		const { text: out, count } = renameScheduleLinks(text, iso, localeWeeks);
-		expect(out).toBe(
-			['- [ ] Plan >[[2027-W02]]', '  - [x] Sub >[[2027-W06]] (@done [[2027-01-30]])', '- [ ] Day >[[2027-01-04]]'].join('\n'),
-		);
-		expect(count).toBe(2);
-		// And back again.
-		expect(renameScheduleLinks(out, localeWeeks, iso)).toEqual({ text, count: 2 });
+describe('schedule links named by the daily format', () => {
+	test('reads a link by the note name and gives the day', () => {
+		expect(parseTaskLine('- [ ] Call >[[18-12-2026]]', ALL_MARKERS, dmy)?.scheduleKey).toBe('2026-12-18');
+		expect(lineSpans('- [ ] Call >[[18-12-2026]]', dmy).schedule[0]?.key).toBe('2026-12-18');
 	});
-	test('gives a week 53 link the name its format has for that week', () => {
-		expect(renameScheduleLinks('- [ ] Wrap up >[[2026-W53]]', iso, localeWeeks).text).toBe('- [ ] Wrap up >[[2027-W01]]');
+	test('still reads a link written before the format changed', () => {
+		expect(parseTaskLine('- [ ] Call >[[2026-12-18]]', ALL_MARKERS, dmy)?.scheduleKey).toBe('2026-12-18');
 	});
-	test('leaves lines that are not tasks, and links it cannot read, alone', () => {
-		const text = 'Notes >[[2027-W01]]\n- [ ] Plan >[[Meeting]]\n- [ ] Plan [[2027-W01]]';
-		expect(renameScheduleLinks(text, iso, localeWeeks)).toEqual({ text, count: 0 });
-	});
-	test('leaves code blocks and tasks with a marker that is off alone', () => {
-		const text = ['```', '- [ ] demo >[[2027-W01]]', '```', '- [?] Ask >[[2027-W01]]'].join('\n');
-		expect(renameScheduleLinks(text, iso, localeWeeks, { ...ALL_MARKERS, question: false })).toEqual({ text, count: 0 });
-		expect(renameScheduleLinks(text, iso, localeWeeks).count).toBe(1);
-	});
-	test('keeps Windows line endings', () => {
-		expect(renameScheduleLinks('- [ ] A >[[2027-W01]]\r\n- [ ] B', iso, localeWeeks).text).toBe('- [ ] A >[[2027-W02]]\r\n- [ ] B');
-	});
-});
-
-describe('schedule links named by the week format', () => {
-	test('reads a link by the note name and gives the ISO week', () => {
-		expect(parseTaskLine('- [ ] Plan >[[2027-W02]]', ALL_MARKERS, localeWeeks)?.scheduleKey).toBe('2027-W01');
-		expect(lineSpans('- [ ] Plan >[[2027-W02]]', localeWeeks).schedule[0]?.key).toBe('2027-W01');
-	});
-	test('writes the link with the note name', () => {
-		expect(setSchedule('- [ ] Plan', '2027-W01', localeWeeks)).toBe('- [ ] Plan >[[2027-W02]]');
-		expect(setSchedule('- [ ] Plan >[[2027-W02]]', '2027-W03', localeWeeks)).toBe('- [ ] Plan >[[2027-W04]]');
+	test('writes the link with the note name, replacing an old ISO one', () => {
+		expect(setSchedule('- [ ] Call', '2026-12-18', dmy)).toBe('- [ ] Call >[[18-12-2026]]');
+		expect(setSchedule('- [ ] Call >[[2026-12-18]]', '2026-12-19', dmy)).toBe('- [ ] Call >[[19-12-2026]]');
+		expect(setSchedule('- [ ] Call >[[18-12-2026]]', '2026-W52', dmy)).toBe('- [ ] Call >[[2026-W52]]');
 	});
 });
 

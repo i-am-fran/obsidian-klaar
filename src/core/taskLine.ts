@@ -1,5 +1,5 @@
 import type { IsoDate } from './dates';
-import { ISO_NAMES, isWeekName, type PeriodNames } from './periodPaths';
+import { ISO_NAMES, type PeriodNames } from './periodPaths';
 
 export interface ParsedLine {
 	/** `[x]` or `[X]`. */
@@ -54,8 +54,8 @@ const MARKER = /^(\s*[-*+] \[)([ xX\-/<>?I])(\] )/;
 const DONE_STAMP = / \(@done \[\[(\d{4}-\d{2}-\d{2})\]\]\)\s*$/;
 const SCHEDULE_LINK = />\[\[([^\]]*)\]\]/g;
 
-/** Reads period keys, and any week-shaped name as itself: enough to tell where a schedule link sits in a line. */
-const ANY_WEEK_NAMES: PeriodNames = { nameOf: (key) => key, keyOf: (name) => ISO_NAMES.keyOf(name) ?? (isWeekName(name) ? name : null) };
+/** Reads any `>[[name]]` with a digit in it as a date: enough to tell where a schedule link sits, whatever daily notes are named. */
+const ANY_DATE_NAME: PeriodNames = { nameOf: (key) => key, keyOf: (name) => (/\d/.test(name) ? name : null) };
 
 interface LinkMatch {
 	index: number;
@@ -340,8 +340,7 @@ export function addTag(line: string, tag: string): string {
 	if (tagPattern(tag).test(parts.body)) return line;
 	const head = parts.prefix + parts.stateChar + parts.suffix;
 	const token = `#${tag.replace(/^#/, '')}`;
-	// Any week-shaped name is a link here: a week named by its format, like `2028-W53`, need not be an ISO week.
-	const links = scheduleLinks(parts.body, ANY_WEEK_NAMES);
+	const links = scheduleLinks(parts.body, ANY_DATE_NAME);
 	const last = links[links.length - 1];
 	const body = last
 		? `${parts.body.slice(0, last.index).trimEnd()} ${token} ${parts.body.slice(last.index)}`.trimStart()
@@ -457,32 +456,4 @@ export function moveDoneToSection(lines: string[], markers: MarkerSettings = ALL
 	let insertAt = sectionEnd;
 	while (insertAt > doneAt + 1 && (kept[insertAt - 1] as string).trim() === '') insertAt--;
 	return [...kept.slice(0, insertAt), ...moved, ...kept.slice(insertAt)];
-}
-
-/**
- * Every task's schedule links in `text` renamed from `from` names to `to` names, so each keeps its period when the way
- * week notes are named changes (`>[[2027-W01]]` becomes `>[[2027-W02]]` for the same week). Links `from` can't read,
- * lines that aren't tasks (with `markers`), and code blocks stay as they are. `count` is how many links changed.
- */
-export function renameScheduleLinks(
-	text: string,
-	from: PeriodNames,
-	to: PeriodNames,
-	markers: MarkerSettings = ALL_MARKERS,
-): { text: string; count: number } {
-	let count = 0;
-	let fence: string | null = null;
-	const lines = text.split('\n').map((line) => {
-		const inCode = fence !== null;
-		fence = fenceAfter(fence, line);
-		if (inCode || !line.includes('>[[') || !parseTaskLine(line, markers)) return line;
-		return line.replace(SCHEDULE_LINK, (link: string, name: string) => {
-			const key = from.keyOf(name);
-			const renamed = key === null ? name : to.nameOf(key);
-			if (renamed === name) return link;
-			count++;
-			return `>[[${renamed}]]`;
-		});
-	});
-	return { text: lines.join('\n'), count };
 }

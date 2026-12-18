@@ -1,6 +1,6 @@
 import type { DateFormatter } from './noteTemplate';
-import { addDays, type IsoDate } from './dates';
-import { adjacentPeriod, parsePeriodKey, periodOf, type PeriodKind } from './periods';
+import type { IsoDate } from './dates';
+import { parsePeriodKey, type PeriodKind } from './periods';
 
 /** A moment format per period kind, like Daily notes and Periodic Notes use: `YYYY/MM/YYYY-MM-DD`. */
 export type NoteFormats = Record<PeriodKind, string>;
@@ -45,19 +45,19 @@ export function asciiDigits(text: string): string {
 }
 
 /** A format applied to a period's first day, split into its folder parts and its file name. */
-function formatParts(key: string, fmt: string, format: DateFormatter, on?: IsoDate): { dirs: string[]; name: string } | null {
+function formatParts(key: string, fmt: string, format: DateFormatter): { dirs: string[]; name: string } | null {
 	const period = parsePeriodKey(key);
 	if (!period) return null;
-	const parts = asciiDigits(format(on ?? period.start, fmt))
+	const parts = asciiDigits(format(period.start, fmt))
 		.split('/')
 		.filter((p) => p.trim() !== '');
 	return { dirs: parts.slice(0, -1), name: parts[parts.length - 1] ?? '' };
 }
 
 /**
- * How notes are named. Klaar works with period keys (`2027-W01`, the ISO week) and names notes by them, except week
- * notes, which follow their format like Periodic Notes does: with `gggg-[W]ww` in a locale whose weeks start on Sunday,
- * the week of Monday 4 January 2027 is `2027-W02`. Links in tasks use the same names as the notes.
+ * How notes are named. Klaar works with period keys (`2026-12-18`, `2026-W51`) and names notes by them, except daily
+ * notes, which follow the file name part of the daily format: with `DD-MM-YYYY`, the note for `2026-12-18` is
+ * `18-12-2026`. Links in tasks use the same names as the notes.
  */
 export interface PeriodNames {
 	/** The note name for a period key. */
@@ -66,80 +66,85 @@ export interface PeriodNames {
 	keyOf(name: string): string | null;
 }
 
-/** Notes named by their period key: the default week format, and how Klaar read and wrote names before week formats. */
+/** Notes named by their period key: the default daily format, and how Klaar read and wrote names before day formats. */
 export const ISO_NAMES: PeriodNames = {
 	nameOf: (key) => key,
 	keyOf: (name) => (parsePeriodKey(name) ? name : null),
 };
 
-const WEEK_NAME = /^(\d{4})-W(\d{2})$/;
+/** One piece of a daily file name pattern: a date part, or text kept as written. */
+type DayPart = { token: 'YYYY' | 'MM' | 'DD' } | { text: string };
 
-/** Whether a note name looks like a week, `2027-W02`, whichever way its weeks are counted. */
-export function isWeekName(name: string): boolean {
-	return WEEK_NAME.test(name);
+/** Characters that would break a `[[link]]` to the note. */
+const LINK_BREAKERS = /[#|^:\\[\]]/;
+/** Characters a file name can't have on some systems. */
+const FILE_BREAKERS = /[*"<>?/]/;
+
+/** Where the file name starts in a format: after its last `/` outside [brackets]. */
+function nameStart(fmt: string): number {
+	let start = 0;
+	for (const m of fmt.matchAll(/\[[^\]]*\]|\//g)) if (m[0] === '/') start = m.index + 1;
+	return start;
+}
+
+/** A day's note name from the parts of the daily format. */
+function dayName(parts: DayPart[], key: string): string {
+	const values = { YYYY: key.slice(0, 4), MM: key.slice(5, 7), DD: key.slice(8, 10) };
+	return parts.map((p) => ('text' in p ? p.text : values[p.token])).join('');
 }
 
 /**
- * How to name week notes after copying a week format that numbers weeks differently from ISO, from what's in the
- * vault. Klaar's `>[[week]]` links and its own week notes are named the ISO way, Periodic Notes' week notes its own
- * way, and a week-shaped name doesn't say which it is. With nothing in the vault, match Periodic Notes; with links
- * but no week notes, keep the links right; with week notes, ask. Names already taken from the format stay that way.
+ * The daily format's file name part split into date parts and text, or why it can't name days: it needs YYYY, MM and
+ * DD once each, other text only as separators or in [brackets], nothing a link or a file name can't hold, and no name
+ * that reads as another ISO date.
  */
-export function weekNamesChoice(found: { weekLinks: number; weekNotes: number; current?: boolean }): 'format' | 'iso' | 'ask' {
-	if (found.current) return 'format';
-	if (found.weekNotes > 0) return 'ask';
-	return found.weekLinks === 0 ? 'format' : 'iso';
+function dayParts(fmt: string): DayPart[] | string {
+	const name = fmt.slice(nameStart(fmt));
+	const parts: DayPart[] = [];
+	for (const m of name.matchAll(/\[([^\]]*)\]|YYYY|MM|DD|./gu)) {
+		const piece = m[0];
+		if (piece === 'YYYY' || piece === 'MM' || piece === 'DD') parts.push({ token: piece });
+		else if (m[1] !== undefined) parts.push({ text: m[1] });
+		else if (/\p{L}/u.test(piece)) return 'The file name can only use YYYY, MM and DD. Put other text in [brackets].';
+		else parts.push({ text: piece });
+	}
+	const count = (token: string) => parts.filter((p) => 'token' in p && p.token === token).length;
+	if (count('YYYY') !== 1 || count('MM') !== 1 || count('DD') !== 1) return 'The file name needs YYYY, MM and DD, once each.';
+	const texts = parts.flatMap((p) => ('text' in p ? [p.text] : []));
+	if (texts.some((t) => LINK_BREAKERS.test(t))) return "The file name can't contain #, |, ^, : or \\.";
+	const sample = dayName(parts, '2026-03-04');
+	if (texts.some((t) => FILE_BREAKERS.test(t)) || sample.startsWith('.'))
+		return `The file name can't contain * " < > ? / or start with a dot.`;
+	// Notes and links named the ISO way still count, so a name that reads as another ISO date would move them.
+	if (sample !== '2026-03-04' && parsePeriodKey(sample)) {
+		return `Names like ${sample} would read as another day. Put the month before the day, or the year last.`;
+	}
+	return parts;
 }
 
-/** Note names for these formats. Only the week format changes names; the others must name notes by their key. */
-export function periodNames(formats: NoteFormats, format: DateFormatter): PeriodNames {
-	const fmt = formatOf(formats, 'week');
-	const names = new Map<string, string>();
-	const keys = new Map<string, string | null>();
-	const nameOf = (key: string): string => {
-		if (parsePeriodKey(key)?.kind !== 'week') return key;
-		let name = names.get(key);
-		if (name === undefined) {
-			name = formatParts(key, fmt, format)?.name ?? key;
-			names.set(key, name);
-		}
-		return name;
-	};
+/** Note names for these formats: days by the daily format's file name part, every other period by its key. */
+export function periodNames(formats: NoteFormats): PeriodNames {
+	const parts = dayParts(formatOf(formats, 'day'));
+	if (typeof parts === 'string') return ISO_NAMES;
+	const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const pattern = new RegExp(
+		`^${parts.map((p) => ('text' in p ? escape(p.text) : `(?<${p.token[0]}>\\d{${p.token.length}})`)).join('')}$`,
+		'i',
+	);
+	const nameOf = (key: string): string => (parsePeriodKey(key)?.kind === 'day' ? dayName(parts, key) : key);
 	const keyOf = (name: string): string | null => {
-		const m = WEEK_NAME.exec(name);
-		if (!m) return ISO_NAMES.keyOf(name);
-		let key = keys.get(name);
-		if (key === undefined) {
-			key = weekKeyForName(name, Number(m[1]), Number(m[2]), nameOf);
-			keys.set(name, key);
-		}
-		return key;
+		const g = pattern.exec(name)?.groups;
+		const key = g ? `${g.Y}-${g.M}-${g.D}` : null;
+		// A name in the format wins; otherwise an ISO key still counts, so notes and links made before the format changed do.
+		if (key !== null && parsePeriodKey(key)?.kind === 'day') return key;
+		return ISO_NAMES.keyOf(name);
 	};
 	return { nameOf, keyOf };
 }
 
 /**
- * The ISO week a format named `name` (year `year`, week `week`): a week near the one those numbers mean in ISO, a
- * week either side (locale weeks), or a year either side (a calendar year in place of the week's year). Null when no
- * week, or more than one, gets that name.
- */
-function weekKeyForName(name: string, year: number, week: number, nameOf: (key: string) => string): string | null {
-	const jan4 = `${String(year).padStart(4, '0')}-01-04`;
-	const guess = periodOf('week', addDays(periodOf('week', jan4).start, (week - 1) * 7));
-	const found = new Set<string>();
-	for (const years of [-53, -52, 0, 52, 53]) {
-		for (const weeks of [-1, 0, 1]) {
-			const key = adjacentPeriod('week', guess, years + weeks).key;
-			if (nameOf(key) === name) found.add(key);
-		}
-	}
-	return found.size === 1 ? [...found][0]! : null;
-}
-
-/**
  * Vault path of the note for a period key: `folder`, the folders its kind's format names (formatted on the period's
- * first day, so a week by its Monday, or by its first day in the language when week notes are named by their format),
- * then the note's name from `names`: the key itself unless week notes are named by their format.
+ * first day, so a week by its Monday), then the note's name from `names`: the key, or for a day its formatted name.
  */
 export function periodNotePath(
 	folder: string,
@@ -149,15 +154,8 @@ export function periodNotePath(
 	names: PeriodNames = ISO_NAMES,
 ): string {
 	const period = parsePeriodKey(key);
-	// Week notes named by their format are filed like Periodic Notes files them: by the day the week starts in the
-	// language (Sunday in US English), which can be in the month before the Monday.
-	const localStart =
-		period?.kind === 'week' && names !== ISO_NAMES && countsLocaleWeeks(formatOf(formats, 'week'))
-			? addDays(period.start, -Number(asciiDigits(format(period.start, 'e'))))
-			: undefined;
-	const dirs = period ? (formatParts(key, formatOf(formats, period.kind), format, localStart)?.dirs ?? []) : [];
-	const name = names.nameOf(key);
-	return [cleanFolder(folder), ...dirs, `${name}.md`].filter((p) => p !== '').join('/');
+	const dirs = period ? (formatParts(key, formatOf(formats, period.kind), format)?.dirs ?? []) : [];
+	return [cleanFolder(folder), ...dirs, `${names.nameOf(key)}.md`].filter((p) => p !== '').join('/');
 }
 
 /** The period key when `path` is a period note in `folder` or any folder below it, otherwise null. */
@@ -169,72 +167,20 @@ export function periodKeyForPath(path: string, folder: string, names: PeriodName
 }
 
 /**
- * The first week from `from` (looking a few years ahead) that `fmt` names differently from its ISO key, like
- * `{ key: '2027-W01', name: '2027-W02' }` for `gggg-[W]ww` where weeks start on Sunday. Null when it names them all by ISO.
+ * Why `fmt` can't name `kind` notes, or null when it can. A day's file name needs YYYY, MM and DD (see `dayParts`);
+ * weeks, months, quarters and years must be named by their key, so `gggg-[W]ww` and `YYYY-[W]WW` don't work for weeks.
  */
-export function weekDrift(fmt: string, format: DateFormatter, from: string): { key: string; name: string } | null {
-	const names = periodNames({ ...DEFAULT_NOTE_FORMATS, week: fmt }, format);
-	let week = parsePeriodKey(from);
-	for (let i = 0; week && i < 5 * 53; i++) {
-		const name = names.nameOf(week.key);
-		if (name !== week.key) return { key: week.key, name };
-		week = adjacentPeriod('week', week, 1);
-	}
-	return null;
-}
-
-/** Weeks a week format must name apart and read back: a few years, with weeks 53 and the turns of the year. */
-const WEEK_CHECK = { from: '2018-W01', until: '2032-01-01' };
-
-/**
- * Why `fmt` can't name `kind` notes, or null when it can. Days, months, quarters and years must be named by their key.
- * A week needs a week-shaped name that tells the weeks apart and reads back to the same week: `gggg-[W]ww` does,
- * `YYYY-[W]WW` doesn't, as it gives the first weeks of 2018 and 2019 the same name.
- */
-export function formatProblem(kind: PeriodKind, fmt: string, format: DateFormatter, today?: IsoDate): string | null {
+export function formatProblem(kind: PeriodKind, fmt: string, format: DateFormatter): string | null {
 	const used = fmt.trim() || DEFAULT_NOTE_FORMATS[kind];
+	if (kind === 'day') {
+		const parts = dayParts(used);
+		return typeof parts === 'string' ? parts : null;
+	}
 	for (const key of SAMPLES[kind]) {
 		const name = formatParts(key, used, format)?.name ?? '';
-		const fits = kind === 'week' ? WEEK_NAME.test(name) : name === key;
-		if (!fits) return `The file name must look like ${key}, not ${name || 'nothing'}.`;
+		if (name !== key) return `The file name must look like ${key}, not ${name || 'nothing'}.`;
 	}
-	if (kind === 'week') return weekFormatProblem(used, format, today);
 	return null;
-}
-
-/** Two weeks a format gives the same name, by their Mondays. */
-interface WeekClash {
-	name: string;
-	first: IsoDate;
-	second: IsoDate;
-}
-
-/**
- * Why a week format can't name week notes: a name that isn't week-shaped, or two weeks sharing one (told by the
- * clash nearest to `today`, or the first one without it), or a name that doesn't read back to its week.
- */
-function weekFormatProblem(fmt: string, format: DateFormatter, today?: IsoDate): string | null {
-	const names = periodNames({ ...DEFAULT_NOTE_FORMATS, week: fmt }, format);
-	const seen = new Map<string, IsoDate>();
-	const clashes: WeekClash[] = [];
-	let unreadable: string | null = null;
-	let week = parsePeriodKey(WEEK_CHECK.from);
-	while (week && week.start < WEEK_CHECK.until) {
-		const name = names.nameOf(week.key);
-		if (!WEEK_NAME.test(name)) return `The file name must look like ${week.key}, not ${name || 'nothing'}.`;
-		const earlier = seen.get(name);
-		if (earlier) clashes.push({ name, first: earlier, second: week.start });
-		else if (names.keyOf(name) !== week.key) unreadable ??= name;
-		seen.set(name, week.start);
-		week = adjacentPeriod('week', week, 1);
-	}
-	const distance = (c: WeekClash) => (today ? Math.abs(Number(c.second.slice(0, 4)) - Number(today.slice(0, 4))) : 0);
-	const clash = [...clashes].sort((a, b) => distance(a) - distance(b))[0];
-	if (clash) {
-		const day = (d: IsoDate) => asciiDigits(format(d, 'D MMMM YYYY'));
-		return `Two weeks would both be named ${clash.name}: the weeks of ${day(clash.first)} and ${day(clash.second)}.`;
-	}
-	return unreadable ? `Klaar can't read ${unreadable} back as a week.` : null;
 }
 
 /**
@@ -264,25 +210,10 @@ export function yearTurnKey(kind: PeriodKind, today: IsoDate): string {
 	}
 }
 
-/**
- * A week format with its calendar year (`YYYY`) swapped for the week's year (`GGGG`, or `gggg` with locale weeks), or
- * null when it doesn't need it. Only for formats without quarters, months or days: `YYYY/MM/GGGG-[W]WW` files a week by
- * its Monday's calendar month, where `YYYY` is right. Text in [brackets] is left alone.
- */
-export function weekYearFix(fmt: string): string | null {
-	const token = weekYearToken(fmt);
-	if (!token) return null;
-	return fmt
-		.split(/(\[[^\]]*\])/)
-		.map((p) => (p.startsWith('[') ? p : p.replace(/Y/g, token[0] ?? 'G')))
-		.join('');
-}
-
-/** The week year `weekYearFix` writes for `fmt` (`GGGG`, or `gggg` with locale weeks), or null when it needs no fix. */
-export function weekYearToken(fmt: string): 'GGGG' | 'gggg' | null {
+/** `GGGG` when a week format uses the calendar year (`YYYY`) without quarters, months or days, else null. */
+export function weekYearToken(fmt: string): 'GGGG' | null {
 	const tokens = fmt.replace(/\[[^\]]*\]/g, '');
-	if (!/Y/.test(tokens) || /[QMD]/.test(tokens)) return null;
-	return /w/.test(tokens) && !/W/.test(tokens) ? 'gggg' : 'GGGG';
+	return /Y/.test(tokens) && !/[QMD]/.test(tokens) ? 'GGGG' : null;
 }
 
 /** One period kind's settings in Daily notes or Periodic Notes. */
@@ -327,10 +258,4 @@ export function importNoteSettings(sources: NoteSource[]): ImportedNoteSettings 
 		if (template !== '') imported.templates[source.kind] = /\.md$/i.test(template) ? template : `${template}.md`;
 	});
 	return imported;
-}
-
-/** Whether a week format counts weeks the way the language does (`gggg`, `ww`) rather than the ISO way (`GGGG`, `WW`). */
-function countsLocaleWeeks(fmt: string): boolean {
-	const tokens = fmt.replace(/\[[^\]]*\]/g, '');
-	return /[gw]/.test(tokens) && !/[GW]/.test(tokens);
 }

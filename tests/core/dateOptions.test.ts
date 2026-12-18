@@ -1,21 +1,19 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { buildDateOptions, currentPeriods, matchDateOptions } from '../../src/core/dateOptions';
 import { ALL_PERIODS } from '../../src/core/periods';
 import { DEFAULT_NOTE_FORMATS, periodNames } from '../../src/core/periodPaths';
-import { moment } from 'obsidian';
 
-vi.mock('obsidian', async () => ({ moment: (await import('moment')).default }));
+/** Daily notes named `DD-MM-YYYY`. */
+const dmy = periodNames({ ...DEFAULT_NOTE_FORMATS, day: 'DD-MM-YYYY' });
 
-/** Week notes named like Periodic Notes' default, `gggg-[W]ww`: ISO 2027-W01 is `2027-W02` in moment's `en` locale. */
-const localeWeeks = periodNames({ ...DEFAULT_NOTE_FORMATS, week: 'gggg-[W]ww' }, (d, f) => moment(d).format(f));
-
-describe('matchDateOptions with week names from the format', () => {
-	test('reads a typed week name as the week that note is for', () => {
-		expect(matchDateOptions('2027-W02', today, ALL_PERIODS, localeWeeks)[0]).toEqual({ label: '2027-W02', key: '2027-W01' });
-		expect(matchDateOptions('2027-w02', today, ALL_PERIODS, localeWeeks)[0]).toEqual({ label: '2027-W02', key: '2027-W01' });
+describe('matchDateOptions with day names from the format', () => {
+	test('reads a typed day name as the day that note is for', () => {
+		expect(matchDateOptions('04-01-2027', today, ALL_PERIODS, dmy)[0]).toEqual({ label: '04-01-2027', key: '2027-01-04' });
 	});
 	test('still reads other typed keys as themselves', () => {
-		expect(matchDateOptions('2027-01-04', today, ALL_PERIODS, localeWeeks)[0]).toEqual({ label: '2027-01-04', key: '2027-01-04' });
+		// Typed the ISO way, it still means that day, and is written the way daily notes are named.
+		expect(matchDateOptions('2027-01-04', today, ALL_PERIODS, dmy)[0]).toEqual({ label: '04-01-2027', key: '2027-01-04' });
+		expect(matchDateOptions('2027-W02', today, ALL_PERIODS, dmy)[0]).toEqual({ label: '2027-W02', key: '2027-W02' });
 	});
 });
 

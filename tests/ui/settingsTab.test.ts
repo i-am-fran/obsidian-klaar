@@ -66,11 +66,11 @@ describe('Period types settings', () => {
 		expect(daily[1]?.control?.key).toBe('templates.day');
 	});
 
-	it('offers to name week notes by their format, on the Weekly page only', () => {
+	it('has the same three rows on every page, with no week names setting', () => {
 		const { pages } = setup();
 		const weekly = rows(pages[1] as SettingDefinitionPage);
-		expect(weekly.map((r) => r.name)).toEqual(['Weekly notes', 'Template', 'Format', 'Name week notes by this format']);
-		expect(weekly[3]?.control?.key).toBe('weekNamesFromFormat');
+		expect(weekly.map((r) => r.name)).toEqual(['Weekly notes', 'Template', 'Format']);
+		expect('weekNamesFromFormat' in DEFAULT_SETTINGS).toBe(false);
 	});
 
 	it('hides the template and format while the type is off', () => {
@@ -85,6 +85,8 @@ describe('Period types settings', () => {
 		const { pages, settings } = setup();
 		expect(value(pages[0]?.status)).toBeNull();
 		settings.noteFormats.day = 'YYYY/DD.MM.YYYY';
+		expect(value(pages[0]?.status)).toBeNull();
+		settings.noteFormats.day = 'YYYY/DD.MM';
 		expect(value(pages[0]?.status)).toBe('warning');
 		settings.periods.day = false;
 		expect(value(pages[0]?.status)).toBeNull();
