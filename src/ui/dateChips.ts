@@ -5,7 +5,7 @@ import { doneLabel, scheduleLabel, scheduleTiming } from '../core/dateLabels';
 import { todayIso } from '../core/dates';
 import { parsePeriodKey } from '../core/periods';
 import { isParked, isParkedMarker, lineSpans, markersOf, parseTaskLine } from '../core/taskLine';
-import { openPeriodNote } from '../obsidian/periodNotes';
+import { namesOf, openPeriodNote } from '../obsidian/periodNotes';
 import type { KlaarSettings } from '../settings';
 
 /** A schedule chip: calendar icon and label, coloured by timing; click opens the period note. */
@@ -15,7 +15,7 @@ export function renderScheduleChip(app: App, settings: KlaarSettings, key: strin
 	const timing = scheduleTiming(key, today, open);
 	if (timing !== 'none') chip.addClass(`is-${timing}`);
 	setIcon(chip.createSpan({ cls: 'klaar-chip-icon' }), 'calendar');
-	chip.createSpan({ text: scheduleLabel(key, today, settings.dateLabels) });
+	chip.createSpan({ text: scheduleLabel(key, today, settings.dateLabels, undefined, namesOf(settings)) });
 	chip.addEventListener('mousedown', (evt) => evt.preventDefault());
 	chip.addEventListener('click', (evt) => {
 		evt.preventDefault();
@@ -69,15 +69,15 @@ function buildDecorations(view: EditorView, app: App, settings: KlaarSettings): 
 			const line = view.state.doc.lineAt(pos);
 			pos = line.to + 1;
 			if (!line.text.includes('[[')) continue;
-			const parsed = parseTaskLine(line.text, markersOf(settings));
+			const parsed = parseTaskLine(line.text, markersOf(settings), namesOf(settings));
 			if (!parsed) continue;
 			const open = !parsed.checked && !parsed.cancelled && !isParked(parsed);
-			const spans = lineSpans(line.text);
+			const spans = lineSpans(line.text, namesOf(settings));
 			for (const s of spans.schedule) {
 				const a = line.from + s.from;
 				const b = line.from + s.to;
 				if (touched(a, b)) continue;
-				const id = `s|${s.key}|${scheduleLabel(s.key, today, settings.dateLabels)}|${scheduleTiming(s.key, today, open)}`;
+				const id = `s|${s.key}|${scheduleLabel(s.key, today, settings.dateLabels, undefined, namesOf(settings))}|${scheduleTiming(s.key, today, open)}`;
 				builder.add(a, b, Decoration.replace({ widget: new ElementWidget(id, () => renderScheduleChip(app, settings, s.key, open)) }));
 			}
 			const done = spans.done;
@@ -123,7 +123,7 @@ function isText(node: Node | null): node is Text {
 	return node !== null && node.nodeType === Node.TEXT_NODE;
 }
 
-/** Reading mode: the same chips for `>[[KEY]]` and `(@done [[DATE]])` in rendered task items. */
+/** Reading mode: the same chips for `>[[NAME]]` and `(@done [[DATE]])` in rendered task items. */
 export function dateChipsPostProcessor(app: App, getSettings: () => KlaarSettings): MarkdownPostProcessor {
 	return (el) => {
 		const settings = getSettings();
@@ -132,14 +132,16 @@ export function dateChipsPostProcessor(app: App, getSettings: () => KlaarSetting
 			const open = state !== 'x' && state !== 'X' && state !== '-' && !isParkedMarker(state, markersOf(settings));
 			for (const link of Array.from(li.querySelectorAll<HTMLElement>('a.internal-link'))) {
 				if (link.closest('li') !== li) continue;
-				const key = link.getAttr('data-href') ?? '';
-				if (!parsePeriodKey(key)) continue;
+				// A schedule link names its note, which for a week can differ from the key; a done stamp is a day key.
+				const href = link.getAttr('data-href') ?? '';
+				const scheduled = namesOf(settings).keyOf(href);
+				const key = parsePeriodKey(href) ? href : null;
 				const before = link.previousSibling;
 				const after = link.nextSibling;
-				if (isText(before) && before.data.endsWith('>')) {
+				if (scheduled && isText(before) && before.data.endsWith('>')) {
 					before.data = before.data.slice(0, -1);
-					link.replaceWith(renderScheduleChip(app, settings, key, open));
-				} else if (isText(before) && before.data.endsWith('(@done ') && isText(after) && after.data.startsWith(')')) {
+					link.replaceWith(renderScheduleChip(app, settings, scheduled, open));
+				} else if (key && isText(before) && before.data.endsWith('(@done ') && isText(after) && after.data.startsWith(')')) {
 					// The space before goes too (it would show struck through on a done task); the stamp has its own margin.
 					before.data = before.data.slice(0, -'(@done '.length).trimEnd();
 					after.data = after.data.slice(1);

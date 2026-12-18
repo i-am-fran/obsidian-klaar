@@ -66,6 +66,13 @@ describe('Period types settings', () => {
 		expect(daily[1]?.control?.key).toBe('templates.day');
 	});
 
+	it('has the same three rows on every page, with no week names setting', () => {
+		const { pages } = setup();
+		const weekly = rows(pages[1] as SettingDefinitionPage);
+		expect(weekly.map((r) => r.name)).toEqual(['Weekly notes', 'Template', 'Format']);
+		expect('weekNamesFromFormat' in DEFAULT_SETTINGS).toBe(false);
+	});
+
 	it('hides the template and format while the type is off', () => {
 		const { pages, settings } = setup();
 		const quarterly = rows(pages[3] as SettingDefinitionPage);
@@ -78,9 +85,23 @@ describe('Period types settings', () => {
 		const { pages, settings } = setup();
 		expect(value(pages[0]?.status)).toBeNull();
 		settings.noteFormats.day = 'YYYY/DD.MM.YYYY';
+		expect(value(pages[0]?.status)).toBeNull();
+		settings.noteFormats.day = 'YYYY/DD.MM';
 		expect(value(pages[0]?.status)).toBe('warning');
 		settings.periods.day = false;
 		expect(value(pages[0]?.status)).toBeNull();
+	});
+
+	it('flags week and month formats, and a month format the weekly one already reads', () => {
+		const { pages, settings } = setup();
+		settings.noteFormats.week = 'GGGG/[W]WW-GGGG';
+		expect(value(pages[1]?.status)).toBeNull();
+		settings.noteFormats.week = 'gggg-[W]ww';
+		expect(value(pages[1]?.status)).toBe('warning');
+		settings.noteFormats.week = 'WW-GGGG';
+		settings.noteFormats.month = 'MM-YYYY';
+		expect(value(pages[1]?.status)).toBeNull();
+		expect(value(pages[2]?.status)).toBe('warning');
 	});
 });
 

@@ -15,3 +15,7 @@ TODO.md
 INTRO.md
 brag-output/
 test-vaults/
+.bench
+.delta
+.conductor
+.github

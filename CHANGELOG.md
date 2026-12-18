@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.5
+
+- Journal notes can be named any way you like, as long as the name points to one period: `YYYY`, `MM` and `DD` for a day (`18-12-2026`), `GGGG` and `WW` for a week (`W51-2026`), `YYYY` and `MM` for a month, `YYYY` and `Q` for a quarter.
+- Each Format field links to a page that explains the letters, like why `GGGG` and `gggg` aren't the same.
+
 ## 2026.12.4
 
 - Week formats suggest `GGGG` when `YYYY` would put week 1 in the wrong year.

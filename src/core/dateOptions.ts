@@ -1,4 +1,5 @@
 import { addDays, weekday, type IsoDate } from './dates';
+import { ISO_NAMES, type PeriodNames } from './periodPaths';
 import { ALL_PERIODS, PERIOD_ORDER, parsePeriodKey, periodOf, type EnabledPeriods, type PeriodKind } from './periods';
 
 export interface DateOption {
@@ -59,7 +60,12 @@ export function currentPeriods(today: IsoDate, enabled: EnabledPeriods = ALL_PER
  * full comes first, then labels with a word starting with the query, then
  * labels merely containing it. An empty query returns everything.
  */
-export function matchDateOptions(query: string, today: IsoDate, enabled: EnabledPeriods = ALL_PERIODS): DateOption[] {
+export function matchDateOptions(
+	query: string,
+	today: IsoDate,
+	enabled: EnabledPeriods = ALL_PERIODS,
+	names: PeriodNames = ISO_NAMES,
+): DateOption[] {
 	const all = buildDateOptions(today, enabled);
 	const q = query.trim().toLowerCase();
 	if (q === '') return all;
@@ -72,7 +78,9 @@ export function matchDateOptions(query: string, today: IsoDate, enabled: Enabled
 		else if (label.includes(q)) substring.push(option);
 	}
 
-	const exact = parsePeriodKey(query.trim().toUpperCase());
-	const exactOptions = exact && enabled[exact.kind] ? [{ label: exact.key, key: exact.key }] : [];
+	// A typed key or note name: with daily notes named DD-MM-YYYY, `18-12-2026` is the note for 2026-12-18.
+	const typed = query.trim();
+	const exact = parsePeriodKey(names.keyOf(typed) ?? names.keyOf(typed.toUpperCase()) ?? '');
+	const exactOptions = exact && enabled[exact.kind] ? [{ label: names.nameOf(exact.key), key: exact.key }] : [];
 	return [...exactOptions, ...wordPrefix, ...substring];
 }

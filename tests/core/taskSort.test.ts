@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_TAG_RULES, type TagRule } from '../../src/core/tagRules';
+import { DEFAULT_NOTE_FORMATS, periodNames } from '../../src/core/periodPaths';
 import { ALL_MARKERS } from '../../src/core/taskLine';
 import { sortOrderLabels, sortTaskLists, type SortOptions } from '../../src/core/taskSort';
 
@@ -9,6 +10,12 @@ const sort = (text: string, opts: Partial<SortOptions> = {}) =>
 const withDoing: TagRule[] = [...DEFAULT_TAG_RULES, { tag: 'doing', color: '#000', role: 'in-progress' }];
 
 describe('sortTaskLists', () => {
+	test('reads day links by their note names', () => {
+		const names = periodNames({ ...DEFAULT_NOTE_FORMATS, day: 'DD-MM-YYYY' });
+		expect(sort('- [ ] B >[[05-01-2027]]\n- [ ] A >[[04-01-2027]]', { names })).toBe('- [ ] A >[[04-01-2027]]\n- [ ] B >[[05-01-2027]]');
+		expect(sort('- [ ] B >[[05-01-2027]]\n- [ ] A >[[04-01-2027]]')).toBeNull();
+	});
+
 	test('orders by marker', () => {
 		expect(sort('- [-] C\n- [x] D\n- [I] I\n- [?] Q\n- [<] S\n- [ ] T\n- [>] N\n- [/] P')).toBe(
 			'- [/] P\n- [>] N\n- [ ] T\n- [<] S\n- [?] Q\n- [I] I\n- [x] D\n- [-] C',

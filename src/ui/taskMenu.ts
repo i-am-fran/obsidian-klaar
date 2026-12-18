@@ -47,7 +47,7 @@ export function showTaskMenu(evt: MouseEvent, app: App, ref: TaskRef, settings: 
 		item
 			.setTitle('Pick a date…')
 			.setIcon('calendar-search')
-			.onClick(() => openScheduleModal(app, settings.periods, send)),
+			.onClick(() => openScheduleModal(app, settings, send)),
 	);
 	menu.addSeparator();
 	menu.addItem((item) =>

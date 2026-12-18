@@ -17,6 +17,11 @@ describe('fillTemplate', () => {
 		expect(fillTemplate('# {{title}}', period('2026-W45'), now, format)).toBe('# 2026-W45');
 	});
 
+	it('fills title with the note name when the note is named by its format', () => {
+		// With daily notes named DD-MM-YYYY, 18 December 2026 is the note 18-12-2026.
+		expect(fillTemplate('# {{title}}', period('2026-12-18'), now, format, '18-12-2026')).toBe('# 18-12-2026');
+	});
+
 	it('fills date with the first day of the period', () => {
 		expect(fillTemplate('{{date}}', period('2026-11-03'), now, format)).toBe('2026-11-03');
 		expect(fillTemplate('{{date}}', period('2026-W45'), now, format)).toBe('2026-11-02');

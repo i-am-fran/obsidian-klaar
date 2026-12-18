@@ -123,9 +123,14 @@ vault('2 Daily notes in year and month folders', {
 			'Settings → Klaar → Journal notes shows "Use Daily notes settings". Copy, then Cancel: nothing changes.',
 			'Copy again and confirm: Folder becomes _Today, Daily → Format YYYY/MM/YYYY-MM-DD, Daily → Template Templates/Daily.md.',
 			"Daily → Format reads Today's: " + nested(today, key.day(today)),
-			'Weekly → Format: type YYYY/MM/GGGG-[W]WW. It shows ' + nested(monday(today), key.week(today)),
-			'Weekly → Format: type YYYY-[W]WW. It says "We suggest using GGGG for the week." with a line on why, and no other warning.',
-			'Weekly → Format: type gggg-[W]ww. With US English it warns about a week whose name differs, and Weekly gets a warning dot after going back.',
+			'Daily, Weekly, Monthly, Quarterly and Yearly → Format each show a "How formats work" link; it opens the docs at "Write a note format".',
+			'Weekly → Format: type YYYY/MM/GGGG-[W]WW. It shows ' +
+				nested(monday(today), key.week(today)) +
+				', and no second line for the turn of the year.',
+			'Weekly → Format: type YYYY/GGGG-[W]WW. A line says to use GGGG for the week’s year (YYYY puts week 1 in the year before); there is no Fix button.',
+			'Weekly → Format: type gggg-[W]ww. It warns that the file name can only use GGGG and WW, and Weekly gets a warning dot. Type [W]WW-GGGG: the warning goes. Clear the field.',
+			'Monthly → Format: type MM-YYYY, then Weekly → Format WW-GGGG: Monthly warns that names like 03-2026 would also fit the weekly format. Clear both fields.',
+			'Weekly has three rows: Weekly notes, Template, Format. There is no "Name week notes by this format".',
 			'Today’s note now shows its sections, and the calendar has dots on the days with notes.',
 			'Click a day next month in the calendar: Klaar creates it in its own year and month folders, from the template.',
 		]),
@@ -152,8 +157,8 @@ vault('3 Periodic Notes, a folder per kind', {
 		'Testing.md': guide('Periodic Notes, a folder per kind', [
 			'Settings → Klaar → Journal notes shows "Use Periodic Notes settings" (not Daily notes, even though it is on too).',
 			'Copy: the prompt says the folder becomes Journal, with daily [Daily]/YYYY/YYYY-MM-DD, weekly [Weekly]/gggg-[W]ww, monthly [Monthly]/YYYY-MM, yearly YYYY.',
-			'After copying, a notice warns that weekly names some weeks differently: Periodic Notes’ default counts weeks by your language. With a language whose weeks start on Monday (like English (UK)) there is no warning, which is right.',
-			'Weekly → Format: change to [Weekly]/GGGG-[W]WW: no warning in any language.',
+			'Copying asks nothing more. The notice says some formats need a change: Weekly, whose file name can only use GGGG and WW. Weekly has a warning dot.',
+			'Weekly → Format: change to [Weekly]/GGGG-[W]WW: the warning and the dot go.',
 			'Quarterly keeps its own format (Periodic Notes had it off).',
 			'Today’s, this week’s, this month’s and this year’s notes all show their sections.',
 		]),
@@ -194,23 +199,57 @@ vault('4 Formats changed, old notes left flat', {
 	},
 });
 
-// 5. Daily notes named day-first, which Klaar can't use: the copy keeps Klaar's names and says so.
+// 5. Daily notes named day-first: Klaar copies the format and names new daily notes and links the same way.
+const dotted = (m) => m.format('DD.MM.YYYY');
 vault('5 Day-first file names', {
 	dailyNotes: { folder: 'Diary', format: 'DD.MM.YYYY' },
 	files: {
 		'Testing.md': guide('Day-first file names', [
-			'Settings → Klaar → Journal notes → Use Daily notes settings → Copy: the folder becomes Diary.',
-			'A notice says Klaar names notes its own way: the file name must look like ' +
-				today.format('YYYY') +
-				'-01-01, not 01.01.' +
-				today.format('YYYY') +
-				'.',
-			'Daily → Format shows the same warning, and Daily has a warning dot.',
-			`The existing Diary/${today.format('DD.MM.YYYY')}.md is not a journal note for Klaar: it shows no sections.`,
-			`Clicking today in the calendar offers to create Diary/${key.day(today)}.md (Klaar’s own name), not the day-first one.`,
+			'Settings → Klaar → Journal notes → Use Daily notes settings → Copy: the folder becomes Diary, Daily → Format DD.MM.YYYY, and the notice has no warning.',
+			`Daily → Format reads Today's: Diary/${dotted(today)}.md, with no warning dot.`,
+			`Diary/${dotted(today)}.md is today’s note: it shows its sections, and the calendar has a dot on today.`,
+			`Click tomorrow in the calendar: Klaar offers to create Diary/${dotted(day(1))}.md.`,
+			`In Projects/Project.md, type >tom on "Schedule me" and pick Tomorrow: the line ends >[[${dotted(day(1))}]], shown as a "Tomorrow" chip.`,
+			'The project’s ISO links (>[[' +
+				key.day(today) +
+				']] and the rest) still show as chips and still land in today’s sections and Overdue.',
+			`Send "Due tomorrow" to the day after from its ⋯ menu: its ISO link becomes >[[${dotted(day(2))}]].`,
+			'Daily → Format: type DD.MM. It warns that the file name needs YYYY, MM and DD, once each; Daily gets a warning dot.',
+			'Daily → Format: type dddd DD.MM.YYYY. It warns that the file name can only use YYYY, MM and DD, and to put other text in [brackets].',
+			`Daily → Format: type [Day ]DD.MM.YYYY. No warning; Today's: Diary/Day ${dotted(today)}.md. Set it back to DD.MM.YYYY.`,
 		]),
-		'Projects/Project.md': project(),
-		[`Diary/${today.format('DD.MM.YYYY')}.md`]: note(today.format('DD.MM.YYYY'), 'Written in a day-first note'),
+		'Projects/Project.md': project() + '- [ ] Schedule me\n',
+		[`Diary/${dotted(today)}.md`]: note(dotted(today), 'Written in today’s note'),
+	},
+});
+
+// 6. Klaar switched to day-first and week-first names in folders, with older notes and links still named the ISO way.
+const dashed = (m) => m.format('DD-MM-YYYY');
+const weekFirst = (m) => m.format('[W]WW-GGGG');
+vault('6 Names changed, old notes and links left', {
+	dailyNotes: false,
+	klaar: {
+		periodFolder: 'Journal',
+		noteFormats: { day: 'YYYY/MM/DD-MM-YYYY', week: 'GGGG/[W]WW-GGGG', month: 'YYYY-MM', quarter: 'YYYY-[Q]Q', year: 'YYYY' },
+	},
+	files: {
+		'Testing.md': guide('Names changed, old notes and links left', [
+			`Yesterday’s note is still Journal/${key.day(day(-1))}.md: it has its calendar dot, opens from the calendar without a prompt, and shows its sections.`,
+			`Click today in the calendar: Klaar offers to create Journal/${today.format('YYYY/MM')}/${dashed(today)}.md. Create it: it shows Overdue and today’s tasks from the project.`,
+			'In the project, the old ISO links and the new day-first link all show as chips for the right days.',
+			`Review overdue tasks → Tomorrow on "Overdue from three days ago": its link becomes >[[${dashed(day(1))}]].`,
+			`This week’s note is still Journal/${key.week(today)}.md: its week number has a dot, and it opens without a prompt.`,
+			`Click next week’s number in the calendar: Klaar offers to create Journal/${today.clone().add(1, 'week').format('GGGG')}/${weekFirst(today.clone().add(1, 'week'))}.md.`,
+			`Type >next on a task line and pick next week: the link is >[[${weekFirst(today.clone().add(1, 'week'))}]], and it shows as a chip for that week.`,
+			"Settings → Klaar → Journal notes → Weekly → Format: it says the file name needs GGGG and WW, and shows Today's: Journal/" +
+				today.format('GGGG') +
+				'/' +
+				weekFirst(today) +
+				'.md.',
+		]),
+		'Projects/Project.md': project() + `- [ ] Named the new way >[[${dashed(day(2))}]]\n`,
+		[`Journal/${key.day(day(-1))}.md`]: note(key.day(day(-1)), 'Made before the format changed'),
+		[`Journal/${key.week(today)}.md`]: note(key.week(today), 'This week'),
 	},
 });
 

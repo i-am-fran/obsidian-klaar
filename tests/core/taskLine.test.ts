@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { DEFAULT_NOTE_FORMATS, periodNames } from '../../src/core/periodPaths';
 import {
 	ALL_MARKERS,
 	addTag,
@@ -26,6 +27,33 @@ import {
 	toggleQuestion,
 	toggleSomeday,
 } from '../../src/core/taskLine';
+
+/** Daily notes named `DD-MM-YYYY`: 18 December 2026 is `18-12-2026`. */
+const dmy = periodNames({ ...DEFAULT_NOTE_FORMATS, day: 'DD-MM-YYYY' });
+
+describe('addTag with a day named by its format', () => {
+	test('puts the tag before the link', () => {
+		expect(addTag('- [ ] x >[[18-12-2026]]', 'high')).toBe('- [ ] x #high >[[18-12-2026]]');
+	});
+	test('adds the tag at the end after a link that is not a date', () => {
+		expect(addTag('- [ ] Prep >[[Meeting notes]]', 'high')).toBe('- [ ] Prep >[[Meeting notes]] #high');
+	});
+});
+
+describe('schedule links named by the daily format', () => {
+	test('reads a link by the note name and gives the day', () => {
+		expect(parseTaskLine('- [ ] Call >[[18-12-2026]]', ALL_MARKERS, dmy)?.scheduleKey).toBe('2026-12-18');
+		expect(lineSpans('- [ ] Call >[[18-12-2026]]', dmy).schedule[0]?.key).toBe('2026-12-18');
+	});
+	test('still reads a link written before the format changed', () => {
+		expect(parseTaskLine('- [ ] Call >[[2026-12-18]]', ALL_MARKERS, dmy)?.scheduleKey).toBe('2026-12-18');
+	});
+	test('writes the link with the note name, replacing an old ISO one', () => {
+		expect(setSchedule('- [ ] Call', '2026-12-18', dmy)).toBe('- [ ] Call >[[18-12-2026]]');
+		expect(setSchedule('- [ ] Call >[[2026-12-18]]', '2026-12-19', dmy)).toBe('- [ ] Call >[[19-12-2026]]');
+		expect(setSchedule('- [ ] Call >[[18-12-2026]]', '2026-W52', dmy)).toBe('- [ ] Call >[[2026-W52]]');
+	});
+});
 
 describe('parseTaskLine', () => {
 	test('schedule link must be > plus a valid period', () => {

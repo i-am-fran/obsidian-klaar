@@ -23,6 +23,7 @@ import { markersOf, setSchedule } from '../core/taskLine';
 import { TOOLBAR_KEY, filterTasks, readTableState, sortTasks, taskTags } from '../core/taskTable';
 import type { TaskRef } from '../core/tasks';
 import { editTask } from '../obsidian/editTask';
+import { namesOf } from '../obsidian/periodNotes';
 import type { KlaarSettings } from '../settings';
 import { renderScheduleChip } from '../ui/dateChips';
 import { openScheduleModal } from '../ui/scheduleModal';
@@ -142,12 +143,13 @@ class BoardView extends TaskBasesView {
 					stampDone: settings.stampDone,
 					useMarker: settings.slashInProgress,
 					tagColumns,
+					names: namesOf(settings),
 				};
 				editTask(this.app, ref, (line) => rewriteForColumn(line, by, column.id, ctx)).catch(failed);
 				return;
 			}
-			openScheduleModal(this.app, settings.periods, (key) => {
-				editTask(this.app, ref, (line) => setSchedule(line, key)).catch(failed);
+			openScheduleModal(this.app, settings, (key) => {
+				editTask(this.app, ref, (line) => setSchedule(line, key, namesOf(settings))).catch(failed);
 			});
 		});
 	}

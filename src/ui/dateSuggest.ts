@@ -11,9 +11,10 @@ import { matchDateOptions, type DateOption } from '../core/dateOptions';
 import { todayIso } from '../core/dates';
 import { findDateTrigger } from '../core/dateTrigger';
 import { markersOf, parseTaskLine } from '../core/taskLine';
+import { namesOf } from '../obsidian/periodNotes';
 import type { KlaarSettings } from '../settings';
 
-/** Typing `>` on a task line offers dates; choosing one inserts `>[[KEY]]`. */
+/** Typing `>` on a task line offers dates; choosing one inserts `>[[NAME]]`, the name of that period's note. */
 export class DateSuggest extends EditorSuggest<DateOption> {
 	constructor(
 		app: App,
@@ -35,16 +36,17 @@ export class DateSuggest extends EditorSuggest<DateOption> {
 	}
 
 	getSuggestions(context: EditorSuggestContext): DateOption[] {
-		return matchDateOptions(context.query, todayIso(), this.getSettings().periods);
+		const settings = this.getSettings();
+		return matchDateOptions(context.query, todayIso(), settings.periods, namesOf(settings));
 	}
 
 	renderSuggestion(option: DateOption, el: HTMLElement): void {
 		el.createSpan({ text: option.label });
-		el.createSpan({ text: option.key, cls: 'klaar-suggest-key' });
+		el.createSpan({ text: namesOf(this.getSettings()).nameOf(option.key), cls: 'klaar-suggest-key' });
 	}
 
 	selectSuggestion(option: DateOption): void {
 		if (!this.context) return;
-		this.context.editor.replaceRange(`>[[${option.key}]]`, this.context.start, this.context.end);
+		this.context.editor.replaceRange(`>[[${namesOf(this.getSettings()).nameOf(option.key)}]]`, this.context.start, this.context.end);
 	}
 }

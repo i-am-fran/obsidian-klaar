@@ -1,3 +1,4 @@
+import { ISO_NAMES, type PeriodNames } from './periodPaths';
 import { locateTaskLine, type TaskRef } from './tasks';
 import {
 	ALL_MARKERS,
@@ -28,9 +29,9 @@ export function blockAt(lines: string[], ref: Pick<TaskRef, 'line' | 'raw'>): Ta
 }
 
 /** A block as it goes into a period note: at the margin, and without the top task's schedule link (the note is its date). */
-export function blockForPeriodNote(block: string[]): string[] {
+export function blockForPeriodNote(block: string[], names: PeriodNames = ISO_NAMES): string[] {
 	const [first, ...rest] = outdentBlock(block);
-	return first === undefined ? [] : [setSchedule(first, null), ...rest];
+	return first === undefined ? [] : [setSchedule(first, null, names), ...rest];
 }
 
 export function removeLines(lines: string[], start: number, end: number): string[] {

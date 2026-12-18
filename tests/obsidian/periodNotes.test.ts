@@ -7,7 +7,7 @@ vi.mock('obsidian', async () => {
 });
 
 import { DEFAULT_SETTINGS, type KlaarSettings } from '../../src/settings';
-import { ensurePeriodNote, findPeriodNote, readNoteSources } from '../../src/obsidian/periodNotes';
+import { ensurePeriodNote, findPeriodNote, namesOf, periodOfFile, readNoteSources } from '../../src/obsidian/periodNotes';
 
 const settings = (over: Partial<KlaarSettings> = {}): KlaarSettings => ({
 	...DEFAULT_SETTINGS,
@@ -63,6 +63,34 @@ describe('findPeriodNote', () => {
 	it('ignores a note with that name outside the journal folder', () => {
 		const { app } = fakeApp(['Elsewhere/2026-12-11.md']);
 		expect(findPeriodNote(app, settings(), '2026-12-11')).toBeNull();
+	});
+});
+
+describe('daily notes named by their format', () => {
+	const dmy = settings({ noteFormats: { ...DEFAULT_SETTINGS.noteFormats, day: 'YYYY/MM/DD-MM-YYYY' } });
+	it('finds the note by its formatted name', () => {
+		const { app } = fakeApp(['_Today/2026/12/18-12-2026.md']);
+		expect(findPeriodNote(app, dmy, '2026-12-18')?.path).toBe('_Today/2026/12/18-12-2026.md');
+	});
+	it('finds a note made before the format changed, by its key', () => {
+		const { app } = fakeApp(['_Today/2026-12-18.md']);
+		expect(findPeriodNote(app, dmy, '2026-12-18')?.path).toBe('_Today/2026-12-18.md');
+	});
+	it('reads the period from the formatted name and from the key', () => {
+		expect(periodOfFile({ path: '_Today/2026/12/18-12-2026.md' } as never, dmy)?.key).toBe('2026-12-18');
+		expect(periodOfFile({ path: '_Today/2026-12-18.md' } as never, dmy)?.key).toBe('2026-12-18');
+	});
+	it('creates a new note under its formatted name', async () => {
+		const { app } = fakeApp([]);
+		expect((await ensurePeriodNote(app, dmy, '2026-12-18')).path).toBe('_Today/2026/12/18-12-2026.md');
+	});
+	it("keeps ISO names for a daily format that can't name days", () => {
+		const bad = settings({ noteFormats: { ...DEFAULT_SETTINGS.noteFormats, day: 'DD-MM' } });
+		expect(namesOf(bad).nameOf('2026-12-18')).toBe('2026-12-18');
+	});
+	it('names weeks by ISO week whatever the week format', () => {
+		const weeks = settings({ noteFormats: { ...DEFAULT_SETTINGS.noteFormats, week: 'gggg-[W]ww' } });
+		expect(namesOf(weeks).nameOf('2027-W01')).toBe('2027-W01');
 	});
 });
 

@@ -94,7 +94,7 @@ export class ScheduledSection {
 	private renderView(view: MarkdownView): void {
 		const settings = this.deps.getSettings();
 		const file = view.file;
-		const period = file ? periodOfFile(file, settings.periodFolder) : null;
+		const period = file ? periodOfFile(file, settings) : null;
 		const anchor = period && file ? this.anchor(view) : null;
 		const stale = Array.from(view.contentEl.querySelectorAll<HTMLElement>(`.${SECTION_CLS}`));
 		if (!period || !file || !anchor || !settings.periods[period.kind]) {

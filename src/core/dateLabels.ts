@@ -1,4 +1,5 @@
 import { addDays, type IsoDate } from './dates';
+import { ISO_NAMES, type PeriodNames } from './periodPaths';
 import { isoWeek, parsePeriodKey } from './periods';
 
 export type DateLabelStyle = 'friendly' | 'key';
@@ -13,9 +14,9 @@ function format(d: IsoDate, opts: Intl.DateTimeFormatOptions, locale?: string): 
  * `Oct 2026`, `Q4 2026`, `2026`, with the year added to days and weeks outside the current one.
  * `locale` defaults to the user's.
  */
-export function scheduleLabel(key: string, today: IsoDate, style: DateLabelStyle, locale?: string): string {
+export function scheduleLabel(key: string, today: IsoDate, style: DateLabelStyle, locale?: string, names: PeriodNames = ISO_NAMES): string {
 	const period = style === 'friendly' ? parsePeriodKey(key) : null;
-	if (!period) return key;
+	if (!period) return names.nameOf(key);
 	const thisYear = today.slice(0, 4);
 	switch (period.kind) {
 		case 'day': {

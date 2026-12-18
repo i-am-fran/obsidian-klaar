@@ -1,6 +1,21 @@
 import { describe, expect, test } from 'vitest';
 import { buildDateOptions, currentPeriods, matchDateOptions } from '../../src/core/dateOptions';
 import { ALL_PERIODS } from '../../src/core/periods';
+import { DEFAULT_NOTE_FORMATS, periodNames } from '../../src/core/periodPaths';
+
+/** Daily notes named `DD-MM-YYYY`. */
+const dmy = periodNames({ ...DEFAULT_NOTE_FORMATS, day: 'DD-MM-YYYY' });
+
+describe('matchDateOptions with day names from the format', () => {
+	test('reads a typed day name as the day that note is for', () => {
+		expect(matchDateOptions('04-01-2027', today, ALL_PERIODS, dmy)[0]).toEqual({ label: '04-01-2027', key: '2027-01-04' });
+	});
+	test('still reads other typed keys as themselves', () => {
+		// Typed the ISO way, it still means that day, and is written the way daily notes are named.
+		expect(matchDateOptions('2027-01-04', today, ALL_PERIODS, dmy)[0]).toEqual({ label: '04-01-2027', key: '2027-01-04' });
+		expect(matchDateOptions('2027-W02', today, ALL_PERIODS, dmy)[0]).toEqual({ label: '2027-W02', key: '2027-W02' });
+	});
+});
 
 const today = '2026-10-19'; // a Monday
 

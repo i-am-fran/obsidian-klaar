@@ -6,8 +6,10 @@ import {
 	formatProblem,
 	importNoteSettings,
 	periodKeyForPath,
+	periodNames,
 	periodNotePath,
 	weekYearToken,
+	yearTurnKey,
 	type NoteFormats,
 } from '../../src/core/periodPaths';
 
@@ -73,23 +75,108 @@ describe('periodNotePath', () => {
 	});
 });
 
+describe('periodNames', () => {
+	const dmy = { ...flat, day: 'YYYY/MM/DD-MM-YYYY' };
+	const names = periodNames(dmy);
+	it('names a day by the file name part of its format', () => {
+		expect(names.nameOf('2026-12-18')).toBe('18-12-2026');
+		expect(periodNames({ ...flat, day: '[Day ]DD.MM.YYYY' }).nameOf('2026-12-18')).toBe('Day 18.12.2026');
+		expect(periodNames({ ...flat, day: 'YYYYMMDD' }).nameOf('2026-01-02')).toBe('20260102');
+		expect(periodNotePath('J', '2026-12-18', dmy, format, names)).toBe('J/2026/12/18-12-2026.md');
+	});
+	it('writes 0-9 in languages with their own digits', () => {
+		for (const zero of LOCAL_ZEROS) {
+			expect(periodNotePath('', '2026-12-18', dmy, localDigits(zero), periodNames(dmy))).toBe('2026/12/18-12-2026.md');
+		}
+	});
+	it('reads a day name back to its key', () => {
+		expect(names.keyOf('18-12-2026')).toBe('2026-12-18');
+		expect(periodNames({ ...flat, day: '[Day ]DD.MM.YYYY' }).keyOf('Day 18.12.2026')).toBe('2026-12-18');
+		expect(periodNames({ ...flat, day: 'MM-DD-YYYY' }).keyOf('12-18-2026')).toBe('2026-12-18');
+		expect(names.keyOf('31-02-2026')).toBeNull();
+		expect(names.keyOf('Meeting notes')).toBeNull();
+		expect(periodNames({ ...flat, day: '[Day ]DD.MM.YYYY' }).keyOf('day 18.12.2026')).toBe('2026-12-18');
+		expect(periodKeyForPath('J/2026/12/18-12-2026.md', 'J', names)).toBe('2026-12-18');
+	});
+	it('still reads ISO keys, so notes and links from before the format changed count', () => {
+		expect(names.keyOf('2026-12-18')).toBe('2026-12-18');
+		expect(periodKeyForPath('J/2026-12-18.md', 'J', names)).toBe('2026-12-18');
+	});
+	it('names weeks, months, quarters and years by their key with the default formats', () => {
+		for (const key of ['2027-W01', '2026-12', '2026-Q4', '2026']) {
+			expect(names.nameOf(key)).toBe(key);
+			expect(names.keyOf(key)).toBe(key);
+		}
+	});
+	const custom = periodNames({
+		day: 'DD-MM-YYYY',
+		week: 'GGGG/[W]WW-GGGG',
+		month: 'YYYY/MM-YYYY',
+		quarter: '[Q]Q-YYYY',
+		year: '[Year ]YYYY',
+	});
+	it('names weeks, months, quarters and years by their formats', () => {
+		expect(custom.nameOf('2026-W51')).toBe('W51-2026');
+		expect(custom.nameOf('2026-12')).toBe('12-2026');
+		expect(custom.nameOf('2026-Q4')).toBe('Q4-2026');
+		expect(custom.nameOf('2026')).toBe('Year 2026');
+		expect(custom.nameOf('2026-12-18')).toBe('18-12-2026');
+	});
+	it('reads every kind of name back to its key, and ISO keys still', () => {
+		expect(custom.keyOf('W51-2026')).toBe('2026-W51');
+		expect(custom.keyOf('w51-2026')).toBe('2026-W51');
+		expect(custom.keyOf('12-2026')).toBe('2026-12');
+		expect(custom.keyOf('Q4-2026')).toBe('2026-Q4');
+		expect(custom.keyOf('Year 2026')).toBe('2026');
+		expect(custom.keyOf('18-12-2026')).toBe('2026-12-18');
+		expect(custom.keyOf('W54-2026')).toBeNull();
+		expect(custom.keyOf('13-2026')).toBeNull();
+		for (const key of ['2026-W51', '2026-12', '2026-Q4', '2026', '2026-12-18']) expect(custom.keyOf(key)).toBe(key);
+		expect(periodKeyForPath('J/2026/W51-2026.md', 'J', custom)).toBe('2026-W51');
+		expect(
+			periodNotePath(
+				'J',
+				'2026-W01',
+				{ ...flat, week: 'YYYY/MM/[W]WW-GGGG' },
+				format,
+				periodNames({ ...flat, week: 'YYYY/MM/[W]WW-GGGG' }),
+			),
+		).toBe('J/2025/12/W01-2026.md');
+	});
+	it('keeps the names of the first of two formats that read the same, and the key for the second', () => {
+		const clash = periodNames({ ...flat, week: 'WW-GGGG', month: 'MM-YYYY' });
+		expect(clash.nameOf('2026-W12')).toBe('12-2026');
+		expect(clash.nameOf('2026-12')).toBe('2026-12');
+		expect(clash.keyOf('12-2026')).toBe('2026-W12');
+	});
+	it('names days by their key with the default format', () => {
+		const iso = periodNames(flat);
+		expect(iso.nameOf('2026-12-18')).toBe('2026-12-18');
+		expect(iso.keyOf('2026-12-18')).toBe('2026-12-18');
+	});
+});
+
+describe('yearTurnKey', () => {
+	it('picks the first period of next year', () => {
+		expect(yearTurnKey('day', '2026-12-13')).toBe('2027-01-01');
+		expect(yearTurnKey('month', '2026-12-13')).toBe('2027-01');
+		expect(yearTurnKey('quarter', '2026-12-13')).toBe('2027-Q1');
+		expect(yearTurnKey('year', '2026-12-13')).toBe('2027');
+	});
+	it('picks the nearest week 1 that starts in December, where year tokens disagree', () => {
+		// Week 1 of 2026 starts on Monday 29 December 2025; 2027, 2028 and 2029 start in January.
+		expect(yearTurnKey('week', '2026-12-13')).toBe('2026-W01');
+		expect(yearTurnKey('week', '2027-06-01')).toBe('2026-W01');
+		expect(yearTurnKey('week', '2029-03-01')).toBe('2030-W01');
+	});
+});
+
 describe('weekYearToken', () => {
-	it('suggests the week year for a week format that uses the calendar year without months or days', () => {
-		expect(weekYearToken('YYYY-[W]WW')).toBe('GGGG');
-		expect(weekYearToken('YYYY/[Week] WW')).toBe('GGGG');
+	it('suggests the week year for a week format with a calendar year, ignoring text in brackets', () => {
 		expect(weekYearToken('YYYY/GGGG-[W]WW')).toBe('GGGG');
-	});
-	it('suggests the locale week year with locale weeks', () => {
-		expect(weekYearToken('YYYY-[W]ww')).toBe('gggg');
-	});
-	it('leaves formats that are fine alone', () => {
+		expect(weekYearToken('[Logs]/YYYY-[W]WW')).toBe('GGGG');
 		expect(weekYearToken('GGGG-[W]WW')).toBeNull();
-		expect(weekYearToken('gggg-[W]ww')).toBeNull();
-		// A month folder goes by the Monday's calendar year.
-		expect(weekYearToken('YYYY/MM/GGGG-[W]WW')).toBeNull();
 		expect(weekYearToken('YYYY/[Q]Q/GGGG-[W]WW')).toBeNull();
-		// Text in brackets is not a token.
-		expect(weekYearToken('[Years YYYY]/GGGG-[W]WW')).toBeNull();
 	});
 });
 
@@ -118,26 +205,89 @@ describe('periodKeyForPath', () => {
 describe('formatProblem', () => {
 	it('accepts the defaults and formats with folders', () => {
 		for (const kind of ['day', 'week', 'month', 'quarter', 'year'] as const) {
-			expect(formatProblem(kind, DEFAULT_NOTE_FORMATS[kind], format)).toBeNull();
-			expect(formatProblem(kind, nested[kind], format)).toBeNull();
-		}
-	});
-	it('accepts the defaults in languages with their own digits', () => {
-		for (const zero of LOCAL_ZEROS) {
-			for (const kind of ['day', 'week', 'month', 'quarter', 'year'] as const) {
-				expect(formatProblem(kind, nested[kind], localDigits(zero))).toBeNull();
-			}
+			expect(formatProblem(kind, DEFAULT_NOTE_FORMATS[kind])).toBeNull();
+			expect(formatProblem(kind, nested[kind])).toBeNull();
 		}
 	});
 	it('accepts a blank format (the default)', () => {
-		expect(formatProblem('day', '', format)).toBeNull();
+		expect(formatProblem('day', '')).toBeNull();
 	});
-	it('names a file name that is not the period key', () => {
-		expect(formatProblem('day', 'YYYY/DD.MM.YYYY', format)).toBe('The file name must look like 2026-01-01, not 01.01.2026.');
-		expect(formatProblem('month', 'YYYY/MMMM', format)).toBe('The file name must look like 2026-01, not January.');
+	it('takes only the letters each kind needs in its file name', () => {
+		expect(formatProblem('month', 'YYYY/MMMM')).toBe('The file name can only use YYYY and MM. Put other text in [brackets].');
+		expect(formatProblem('week', 'YYYY-[W]WW')).toBe('The file name can only use GGGG and WW. Put other text in [brackets].');
+		// Periodic Notes' gggg counts weeks from Sunday in English, so it isn't an ISO week.
+		expect(formatProblem('week', 'gggg-[W]ww')).toBe('The file name can only use GGGG and WW. Put other text in [brackets].');
+		expect(formatProblem('quarter', 'YYYY-[Q]Q-Q')).toBe('The file name needs YYYY and Q, once each.');
+		expect(formatProblem('year', '[Year] YY')).toBe('The file name can only use YYYY. Put other text in [brackets].');
+		expect(formatProblem('year', '[Year]')).toBe('The file name needs YYYY.');
 	});
-	it('catches locale weeks that drift from ISO weeks', () => {
-		expect(formatProblem('week', 'gggg-[W]ww', format)).toBe('The file name must look like 2027-W01, not 2027-W02.');
+	it('accepts week, month, quarter and year names in any order', () => {
+		for (const [kind, fmt] of [
+			['week', '[W]WW-GGGG'],
+			['week', 'GGGG/[Week ]WW, GGGG'],
+			['month', 'MM-YYYY'],
+			['month', 'YYYY/MM.YYYY'],
+			['quarter', '[Q]Q YYYY'],
+			['year', '[Year ]YYYY'],
+		] as const) {
+			expect(formatProblem(kind, fmt)).toBeNull();
+		}
+	});
+	it('refuses a name that would read as another ISO period', () => {
+		expect(formatProblem('week', 'GGGG-WW')).toBe(
+			'Names like 2026-03 would read as another period. Change the order or add text in [brackets].',
+		);
+		expect(formatProblem('quarter', 'YYYY-[0]Q')).toBe(
+			'Names like 2026-03 would read as another period. Change the order or add text in [brackets].',
+		);
+	});
+	it('refuses a format whose names an earlier kind would read as its own', () => {
+		const formats = { ...flat, week: 'WW-GGGG', month: 'MM-YYYY' };
+		expect(formatProblem('week', 'WW-GGGG', formats)).toBeNull();
+		expect(formatProblem('month', 'MM-YYYY', formats)).toBe(
+			'Names like 03-2026 would also fit the weekly format. Add text in [brackets] to tell them apart.',
+		);
+		expect(formatProblem('month', 'MM-YYYY', { ...formats, week: 'GGGG-[W]WW' })).toBeNull();
+	});
+	it('accepts a day name with YYYY, MM and DD in any order', () => {
+		for (const fmt of ['DD-MM-YYYY', 'YYYY/MM/DD.MM.YYYY', '[Day ]YYYYMMDD', 'MM-DD-YYYY', 'DD_MM_YYYY', '[Journal] YYYY-MM-DD']) {
+			expect(formatProblem('day', fmt)).toBeNull();
+		}
+	});
+	it('needs YYYY, MM and DD once each in a day name', () => {
+		const once = 'The file name needs YYYY, MM and DD, once each.';
+		expect(formatProblem('day', 'YYYY/DD-MM')).toBe(once);
+		expect(formatProblem('day', 'DD-MM-YYYY-DD')).toBe(once);
+	});
+	it('takes no other letters in a day name, as they would change with the language', () => {
+		const letters = 'The file name can only use YYYY, MM and DD. Put other text in [brackets].';
+		expect(formatProblem('day', 'dddd DD-MM-YYYY')).toBe(letters);
+		expect(formatProblem('day', 'DD MMM YYYY')).toBe(letters);
+		expect(formatProblem('day', 'Do-MM-YYYY')).toBe(letters);
+		expect(formatProblem('day', 'Day DD-MM-YYYY')).toBe(letters);
+		expect(formatProblem('day', 'DD-MM-YY')).toBe(letters);
+	});
+	it("takes no characters a file name can't have, and no leading dot", () => {
+		const chars = `The file name can't contain * " < > ? / or start with a dot.`;
+		expect(formatProblem('day', 'DD?MM?YYYY')).toBe(chars);
+		expect(formatProblem('day', '["]DD-MM-YYYY')).toBe(chars);
+		expect(formatProblem('day', '.DD-MM-YYYY')).toBe(chars);
+		expect(formatProblem('day', 'YYYY/[.]DD-MM-YYYY')).toBe(chars);
+	});
+	it('refuses a day name that would read as another ISO date', () => {
+		const iso = 'Names like 2026-04-03 would read as another day. Put the month before the day, or the year last.';
+		expect(formatProblem('day', 'YYYY-DD-MM')).toBe(iso);
+		expect(formatProblem('day', 'YYYY/YYYY-DD-MM')).toBe(iso);
+		expect(formatProblem('day', 'YYYY.DD.MM')).toBeNull();
+	});
+	it('splits folder and file name outside [brackets], and keeps / out of the name', () => {
+		expect(formatProblem('day', '[Journal/Days]/DD-MM-YYYY')).toBeNull();
+		expect(formatProblem('day', 'YYYY/[a/b]DD-MM-YYYY')).toBe(`The file name can't contain * " < > ? / or start with a dot.`);
+	});
+	it('takes no characters that break a link in a day name', () => {
+		const chars = "The file name can't contain #, |, ^, : or \\.";
+		expect(formatProblem('day', 'DD#MM#YYYY')).toBe(chars);
+		expect(formatProblem('day', '[a|b] DD-MM-YYYY')).toBe(chars);
 	});
 });
 

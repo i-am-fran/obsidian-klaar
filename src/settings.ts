@@ -10,9 +10,17 @@ import {
 	type SettingDefinitionPage,
 } from 'obsidian';
 import { todayIso } from './core/dates';
-import { DEFAULT_NOTE_FORMATS, cleanFolder, formatProblem, importNoteSettings, weekYearToken, type NoteFormats } from './core/periodPaths';
-import { periodOf, type EnabledPeriods, type PeriodKind } from './core/periods';
-import { formatDate, notePathFor, readNoteSources } from './obsidian/periodNotes';
+import {
+	DEFAULT_NOTE_FORMATS,
+	cleanFolder,
+	formatProblem,
+	importNoteSettings,
+	weekYearToken,
+	yearTurnKey,
+	type NoteFormats,
+} from './core/periodPaths';
+import { parsePeriodKey, periodOf, type EnabledPeriods, type PeriodKind } from './core/periods';
+import { notePathFor, readNoteSources } from './obsidian/periodNotes';
 import { confirm } from './ui/confirmModal';
 import type { DateLabelStyle } from './core/dateLabels';
 import { DEFAULT_TAG_RULES, ROLE_LABELS, canMarkInProgress, type TagRole, type TagRule } from './core/tagRules';
@@ -49,7 +57,7 @@ export interface KlaarSettings {
 	moveTo: MovePosition;
 	/** Vault path of the template a new period note of each kind starts from; '' starts it empty. */
 	templates: Record<PeriodKind, string>;
-	/** Moment format of each kind's path below the journal folder (`YYYY/MM/YYYY-MM-DD`); its file name part is always the key. */
+	/** Moment format of each kind's path below the journal folder (`YYYY/MM/DD-MM-YYYY`); the file name part names daily notes, and is the key for the others. */
 	noteFormats: NoteFormats;
 }
 
@@ -100,6 +108,38 @@ const MARKER_ALIASES = ['status', 'checkbox', 'task marker'];
 
 const FEEDBACK_URL = `mailto:iamfranrealm@icloud.com?subject=${encodeURIComponent('Klaar feedback')}`;
 const COFFEE_URL = 'https://www.buymeacoffee.com/iamfran';
+/** A format per period type, shown as an example under its field. */
+const FORMAT_EXAMPLES: Record<PeriodKind, string> = {
+	day: 'YYYY/MM/DD-MM-YYYY',
+	week: 'GGGG/[W]WW-GGGG',
+	month: 'YYYY/MM-YYYY',
+	quarter: 'YYYY/[Q]Q-YYYY',
+	year: '[Year ]YYYY',
+};
+
+/** The letters a period type's file name needs, as the field's description says them. */
+const NAME_LETTERS: Record<PeriodKind, string> = {
+	day: 'YYYY, MM and DD',
+	week: 'GGGG and WW',
+	month: 'YYYY and MM',
+	quarter: 'YYYY and Q',
+	year: 'YYYY',
+};
+
+/** The docs section on format letters, linked under every Format field. */
+const FORMAT_HELP_URL = 'https://i-am-fran.github.io/obsidian-klaar/docs.html#note-formats';
+
+/** Why a week format should use the week's year (`token`), from the week where it shows: YYYY puts week 1 of 2026 in 2025. */
+function weekYearHint(token: 'GGGG'): string {
+	const key = yearTurnKey('week', todayIso());
+	const monday = parsePeriodKey(key)?.start ?? key;
+	return `Use ${token} for the week's year: YYYY puts week 1 of ${key.slice(0, 4)} in ${monday.slice(0, 4)}.`;
+}
+
+/** `1 task`, `12 tasks`. */
+function plural(count: number, noun: string): string {
+	return count === 1 ? `1 ${noun}` : `${count} ${noun}s`;
+}
 
 export class KlaarSettingTab extends PluginSettingTab {
 	constructor(
@@ -245,7 +285,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 			type: 'page',
 			name,
 			displayValue: () => (on() ? 'On' : 'Off'),
-			status: () => (on() && formatProblem(kind, settings.noteFormats[kind], formatDate) ? 'warning' : null),
+			status: () => (on() && formatProblem(kind, settings.noteFormats[kind], settings.noteFormats) ? 'warning' : null),
 			items: [
 				{
 					type: 'group',
@@ -265,45 +305,47 @@ export class KlaarSettingTab extends PluginSettingTab {
 	}
 
 	/**
-	 * A format field whose description shows where today's note goes, or what's wrong with the format. A week format
-	 * that uses the calendar year suggests the week's year instead.
+	 * A format field whose description shows where today's note goes, or what's wrong
+	 * with the format. A week format that uses the calendar year suggests the week's year instead.
 	 */
 	private renderFormatRow(setting: Setting, kind: PeriodKind): void {
 		const settings = this.plugin.settings;
 		const describe = () => {
 			const fmt = settings.noteFormats[kind];
 			const token = kind === 'week' ? weekYearToken(fmt) : null;
-			// The suggestion already explains a wrong year in the file name, so only other problems are shown.
+			// The suggestion already explains a wrong year, so only problems it doesn't solve are shown.
 			const withToken = token ? fmt.replace(/(\[[^\]]*\])|Y+/g, (m, kept: string | undefined) => kept ?? token) : fmt;
-			const problem = formatProblem(kind, withToken, formatDate);
+			const problem = formatProblem(kind, withToken, settings.noteFormats);
+			const today = periodOf(kind, todayIso()).key;
 			const desc = createFragment((f) => {
 				f.appendText(
-					'Folders for new notes, like YYYY/MM/YYYY-MM-DD. Text in [brackets] is kept as written; the file name is always the date as Klaar writes it.',
+					`Folders and file name for new notes, like ${FORMAT_EXAMPLES[kind]}. The file name needs ${NAME_LETTERS[kind]}; folders can use any format letters. Text in [brackets] is kept as written.`,
 				);
+				f.appendText(' ');
+				f.createEl('a', { text: 'How formats work', href: FORMAT_HELP_URL });
 				f.createEl('br');
 				if (token) {
-					f.createSpan({ text: `We suggest using ${token} for the week.`, cls: 'mod-warning' });
-					f.createEl('br');
-					f.appendText('YYYY is the calendar year: week 1 of 2026 starts on 29 December 2025, so YYYY puts it in 2025.');
+					f.createSpan({ text: weekYearHint(token), cls: 'mod-warning' });
 					f.createEl('br');
 				}
-				f.createSpan({
-					text: problem ?? `Today's: ${notePathFor(settings, periodOf(kind, todayIso()).key)}`,
-					cls: problem ? 'mod-warning' : '',
-				});
+				if (problem) {
+					f.createSpan({ text: problem, cls: 'mod-warning' });
+					return;
+				}
+				f.appendText(`Today's: ${notePathFor(settings, today)}`);
 			});
 			setting.setDesc(desc);
 		};
-		setting.addText((text) =>
+		setting.addText((text) => {
 			text
 				.setPlaceholder(DEFAULT_NOTE_FORMATS[kind])
 				.setValue(settings.noteFormats[kind] === DEFAULT_NOTE_FORMATS[kind] ? '' : settings.noteFormats[kind])
 				.onChange(async (value) => {
 					settings.noteFormats[kind] = value.trim() || DEFAULT_NOTE_FORMATS[kind];
 					describe();
-					await this.plugin.saveSettings();
-				}),
-		);
+					await this.plugin.saveNameSettings();
+				});
+		});
 		describe();
 	}
 
@@ -336,18 +378,15 @@ export class KlaarSettingTab extends PluginSettingTab {
 		settings.periodFolder = imported.folder;
 		Object.assign(settings.noteFormats, imported.formats);
 		Object.assign(settings.templates, imported.templates);
-		await this.plugin.saveSettings();
-		this.plugin.rebuildIndex();
+		await this.plugin.saveNameSettings();
 		this.update();
 
 		const problems = kinds.flatMap((kind) => {
-			const problem = formatProblem(kind, settings.noteFormats[kind], formatDate);
+			const problem = formatProblem(kind, settings.noteFormats[kind], settings.noteFormats);
 			return problem ? [`${KIND_NAMES[kind]}: ${problem}`] : [];
 		});
 		new Notice(
-			problems.length === 0
-				? `Copied ${from} settings.`
-				: `Copied ${from} settings. Klaar names notes its own way:\n${problems.join('\n')}`,
+			problems.length === 0 ? `Copied ${from} settings.` : `Copied ${from} settings.\nSome formats need a change:\n${problems.join('\n')}`,
 		);
 	}
 
@@ -383,7 +422,7 @@ export class KlaarSettingTab extends PluginSettingTab {
 			type: 'page',
 			name: 'Tags',
 			desc: 'Listed tags are coloured everywhere. A role sets priority or in progress. Any tag can be a board column (Configure view).',
-			displayValue: () => (tags.length === 1 ? '1 tag' : `${tags.length} tags`),
+			displayValue: () => plural(tags.length, 'tag'),
 			items: [list],
 		};
 	}
